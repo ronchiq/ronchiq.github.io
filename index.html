@@ -217,9 +217,23 @@ footer a{color:var(--sub)}
 </ul>
 </main>
 
+<section style="max-width:720px;margin:0 auto;padding:10px 16px 30px">
+  <details class="card" id="tokusho"><summary style="cursor:pointer;font-weight:700">特定商取引法に基づく表記</summary>
+  <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px">
+    <tr><th style="text-align:left;padding:6px;border-top:1px solid var(--line);width:34%">販売事業者</th><td style="padding:6px;border-top:1px solid var(--line)">井手 淳一郎（HONUHOLI）</td></tr>
+    <tr><th style="text-align:left;padding:6px;border-top:1px solid var(--line)">所在地・電話番号</th><td style="padding:6px;border-top:1px solid var(--line)">ご請求があれば遅滞なく開示いたします。インスタのDM（@honuholi）よりご連絡ください。</td></tr>
+    <tr><th style="text-align:left;padding:6px;border-top:1px solid var(--line)">お問い合わせ</th><td style="padding:6px;border-top:1px solid var(--line)">インスタのDM（@honuholi）</td></tr>
+    <tr><th style="text-align:left;padding:6px;border-top:1px solid var(--line)">販売価格</th><td style="padding:6px;border-top:1px solid var(--line)">各商品に表示（税込み）</td></tr>
+    <tr><th style="text-align:left;padding:6px;border-top:1px solid var(--line)">商品代金以外の料金</th><td style="padding:6px;border-top:1px solid var(--line)">発送の場合は送料300円</td></tr>
+    <tr><th style="text-align:left;padding:6px;border-top:1px solid var(--line)">お支払い方法・時期</th><td style="padding:6px;border-top:1px solid var(--line)">発送：PayPal（クレジットカード可）で先払い。手渡し：受け取り時に現金またはカード、またはPayPalで先払い。</td></tr>
+    <tr><th style="text-align:left;padding:6px;border-top:1px solid var(--line)">お届けの時期</th><td style="padding:6px;border-top:1px solid var(--line)">お支払いの確認（手渡しで後払いの場合はデザイン確定）から約1週間で制作し、お渡し・発送します。</td></tr>
+    <tr><th style="text-align:left;padding:6px;border-top:1px solid var(--line)">キャンセル・返品</th><td style="padding:6px;border-top:1px solid var(--line)">オーダー品のため、デザイン確定後のキャンセル・返品はお受けできません。不良品の場合は交換いたします。</td></tr>
+  </table></details>
+</section>
 <footer>
   HONUHOLI｜横須賀　<a href="https://www.instagram.com/honuholi/">Instagram @honuholi</a><br>
-  <a href="#" id="tokushoLink">特定商取引法に基づく表記</a>
+  <a href="#tokusho" onclick="document.getElementById('tokusho').open=true">特定商取引法に基づく表記</a><br>
+  <span style="display:inline-block;margin-top:8px">このページは <a href="https://ronchiq.github.io/">junjun×AI工房</a> でAIと一緒に作りました 🤖</span>
 </footer>
 
 <script>
@@ -1499,7 +1513,7 @@ const yen = n => n.toLocaleString("ja-JP") + "円";
 const demo = !CONFIG.GAS_URL;
 if (demo) $("#demoNote").classList.remove("hide");
 $("#shipFeeTxt").textContent = CONFIG.SHIP_FEE;
-$("#tokushoLink").href = CONFIG.TOKUSHO_URL;
+
 
 let state = { contact:null, product:null, qty:1, recv:null, handPay:null, logo:null, orderId:null };
 
