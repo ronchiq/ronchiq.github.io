@@ -1,4 +1,6 @@
-# HONUHOLI ご注文ページ
+# junjun×AI工房
 
-横須賀のレーザー彫刻 HONUHOLI の注文ページです。
-https://ronchiq.github.io/honuholi/
+横須賀の54歳オヤジが、AIでつくる。
+
+- トップ：https://ronchiq.github.io/
+- HONUHOLI 注文ページ：https://ronchiq.github.io/honuholi/
