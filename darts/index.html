@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DARTS MATCH MAKER 1日大会版｜junjun×AI工房</title><meta name="description" content="ダーツバーや仲間内の1日大会を、スマホだけで運営。QRエントリー、自動組み合わせ、写真からAIが結果を読み取る速報まで。1大会700円（モニター価格500円）。">
+<link rel="canonical" href="https://ronchiq.github.io/darts/"><link rel="alternate" hreflang="ja" href="https://ronchiq.github.io/darts/"><link rel="alternate" hreflang="en" href="https://ronchiq.github.io/darts/en/">
+<meta property="og:title" content="DARTS MATCH MAKER 1日大会版｜junjun×AI工房"><meta property="og:description" content="ダーツバーや仲間内の1日大会を、スマホだけで運営。QRエントリー、自動組み合わせ、写真からAIが結果を読み取る速報まで。1大会700円（モニター価格500円）。"><meta property="og:image" content="https://darts-1day.pages.dev/img/style-arcade.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#121317;--ink2:#1d1f26;--paper:#fff9ee;--yellow:#ffd60a;--red:#e3262f;--blue:#2d6cdf;--mint:#1fc7a3;--muted:#5c6370;--line:#ece3d2}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+body{font-family:"Noto Sans JP",system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.8;-webkit-font-smoothing:antialiased}
+a{color:inherit}img{max-width:100%;display:block}.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+.display{font-family:"Dela Gothic One","Noto Sans JP",sans-serif;font-weight:400}
+header{position:sticky;top:0;z-index:50;background:rgba(18,19,23,.94);backdrop-filter:blur(8px)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:58px;gap:12px}
+.logo{color:#fff;text-decoration:none;font-size:16px;white-space:nowrap}.logo b{color:var(--yellow)}
+nav{display:flex;align-items:center;gap:16px;overflow-x:auto}nav a{color:#e4e6ea;text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap}
+nav a:hover{color:var(--yellow)}.lang{border:1px solid #555;padding:4px 12px;border-radius:999px}
+@media(max-width:720px){nav a.n{display:none}}
+section{scroll-margin-top:70px}
+.hero{background:var(--ink);color:#fff;padding:56px 0 64px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-60%;background:repeating-conic-gradient(from 0deg at 75% 40%,rgba(255,214,10,.07) 0 6deg,transparent 6deg 18deg)}
+.hero .wrap{position:relative}
+.badge{display:inline-block;background:var(--red);font-weight:900;font-size:13px;padding:6px 14px;border-radius:999px;transform:rotate(-2deg)}
+.hero h1{font-size:clamp(44px,9vw,92px);line-height:1.02;margin-top:18px}.hero h1 .y{color:var(--yellow);display:block}
+.sub{margin-top:12px;color:#c8ccd4;font-weight:700}.lead{margin-top:18px;font-size:18px;color:#d9dce2;max-width:32em}.lead b{color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-block;text-decoration:none;font-weight:900;padding:14px 24px;border-radius:999px;background:var(--yellow);color:var(--ink);border:2px solid var(--yellow)}
+.btn.o{background:transparent;color:#fff;border-color:#fff}.btn:hover{transform:translateY(-2px)}
+.sec{padding:64px 0;border-bottom:1px solid var(--line)}
+.sec h2{font-size:clamp(26px,4vw,38px);margin-bottom:22px}.sec h2 small{display:block;font-family:"Noto Sans JP";font-size:13px;color:var(--red);font-weight:900;letter-spacing:.15em}
+.sec p+p{margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{background:#fff;border:2px solid var(--ink);border-radius:18px;padding:20px;box-shadow:5px 5px 0 var(--ink)}
+.card .ic{font-size:28px}.card h3{font-size:17px;margin:6px 0}.card p{font-size:14px;color:var(--muted)}
+.styles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}@media(max-width:720px){.styles{grid-template-columns:repeat(2,1fr)}}
+.styles figure{background:#fff;border-radius:14px;overflow:hidden;border:2px solid var(--ink)}.styles img{width:100%;aspect-ratio:9/16;object-fit:cover;background:#ddd}
+.styles figcaption{text-align:center;font-weight:900;font-size:14px;padding:6px}
+ol.flow{list-style:none;counter-reset:s;display:grid;gap:10px}
+ol.flow li{counter-increment:s;background:#fff;border-radius:14px;padding:12px 16px 12px 60px;position:relative;font-weight:700;border:1px solid var(--line)}
+ol.flow li::before{content:counter(s);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--yellow);display:grid;place-items:center;font-weight:900}
+.price{background:var(--ink);color:#fff;border-radius:22px;padding:28px;text-align:center}
+.price .big{font-size:clamp(26px,5vw,40px);font-weight:900}.price s{color:#999;font-size:.6em}.price b{color:var(--yellow)}
+.price .note{font-size:13px;color:#c8ccd4;margin-top:6px}.price .pay{margin-top:14px;font-size:14px}
+.buy{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:22px}.buy .btn{text-align:center}.btn.soon{background:#3a3d46;border-color:#3a3d46;color:#ddd;cursor:default;line-height:1.3}.btn.soon small{color:var(--yellow);font-size:12px}.btn.soon:hover{transform:none}
+details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px}
+summary{font-weight:900;cursor:pointer}details p{margin-top:8px;font-size:15px}
+ul.list{padding-left:1.2em}ul.list li{margin-bottom:8px}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:14px}th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{width:30%;background:#f6efe1;white-space:nowrap}@media(max-width:600px){th{white-space:normal}}
+footer{background:var(--ink);color:#aab;text-align:center;padding:28px 0;font-size:13px}footer a{color:var(--yellow)}
+</style></head><body>
+<header><div class="wrap"><a class="logo display" href="/">junjun×<b>AI工房</b></a><nav><a class="n" href="#about">サービス</a><a class="n" href="#features">できること</a><a class="n" href="#howto">使い方</a><a class="n" href="#price">料金</a><a class="n" href="#faq">よくある質問</a><a class="lang" href="/darts/en/">English</a></nav></div></header>
+<div class="hero"><div class="wrap"><span class="badge">1日大会をスマホだけで</span>
+<h1 class="display">DARTS<span class="y">MATCH MAKER</span></h1><p class="sub">1日大会版（ゼロワン用／クリケット用／ハイスコア用）</p><p class="lead">エントリーも、組み合わせも、速報も。<b>主催者のスマホ1台</b>で、ダーツの1日大会がまわります。</p>
+<div class="btns"><a class="btn" href="https://darts-1day.pages.dev/#/new">無料でデモ大会を作ってみる</a><a class="btn o" href="#price">料金を見る</a></div></div></div>
+<section id="about" class="sec"><div class="wrap"><h2 class="display"><small>ABOUT</small>どんなサービスか</h2><p>ダーツバーや仲間内の1日大会を、<b>スマホだけで運営</b>できるサービスです。</p><p>参加者は<b>QRコードを読み取ってエントリー</b>。人数がそろうと自動で締め切って、組み合わせを発表します。</p><p>次の出番はスマホに通知。試合が終わったら<b>結果画面を写真で送るだけ</b>で、AIが勝敗とアワードを読み取って速報に出します。</p></div></section>
+<section id="features" class="sec"><div class="wrap"><h2 class="display"><small>FEATURES</small>できること</h2><div class="grid"><div class="card"><div class="ic">👥</div><h3>最大8人（ダブルスは8チーム）</h3><p>トーナメントか総当たりを選べます。総当たりで1位が並んだら優勝決定戦。</p></div><div class="card"><div class="ic">🎯</div><h3>DARTSLIVE・PHOENIX対応</h3><p>01・クリケット・ハイスコアの写真読み取りを確認済み。</p></div><div class="card"><div class="ic">🎨</div><h3>見た目を4種類から</h3><p>シンプル／ゲーム風／ゴージャス／かわいい。</p></div><div class="card"><div class="ic">🏆</div><h3>表彰式と称号</h3><p>紙吹雪・効果音の表彰式、その日の成績から決まる称号、選手ごとの結果カード（スクショしてSNSへ）。</p></div><div class="card"><div class="ic">🔁</div><h3>もう1回が簡単</h3><p>「同じメンバーでもう1回」（組み合わせはシャッフル）「メンバー・人数を変えてもう1回」、最後に「今日の総合結果」。</p></div><div class="card"><div class="ic">🌏</div><h3>日本語／英語</h3><p>画面の言葉を切り替えられます。</p></div></div><div class="styles"><figure><img src="https://darts-1day.pages.dev/img/style-simple.jpg" alt="シンプル" loading="lazy"><figcaption>シンプル</figcaption></figure><figure><img src="https://darts-1day.pages.dev/img/style-arcade.jpg" alt="ゲーム風" loading="lazy"><figcaption>ゲーム風</figcaption></figure><figure><img src="https://darts-1day.pages.dev/img/style-gold.jpg" alt="ゴージャス" loading="lazy"><figcaption>ゴージャス</figcaption></figure><figure><img src="https://darts-1day.pages.dev/img/style-cute.jpg" alt="かわいい" loading="lazy"><figcaption>かわいい</figcaption></figure></div></div></section>
+<section id="howto" class="sec"><div class="wrap"><h2 class="display"><small>HOW TO</small>使い方の流れ</h2><ol class="flow"><li>買う</li><li>発行コードが出る</li><li>大会を作る（ゲーム・機種・人数・スタイルを選ぶ）</li><li>参加者がQRでエントリー</li><li>自動で組み合わせ発表</li><li>試合ごとに結果を写真で送る</li><li>表彰式</li></ol></div></section>
+<section id="price" class="sec"><div class="wrap"><h2 class="display"><small>PRICE</small>料金</h2>
+<div class="price"><div class="big">1大会 <s>700円</s> <b>500円</b>（税込）</div><p class="note">今だけモニター価格。海外からのお支払いはPayPal画面で米ドル表示になります。</p><p class="pay">お支払い：PayPal（PayPal残高・クレジットカード・デビットカード）<br>支払いが終わると、すぐに発行コードが画面に出て、そのまま大会を作れます（待ち時間なし）。</p><div class="buy"><span class="btn soon" aria-disabled="true">ゼロワン用<br><small>まもなく発売</small></span><span class="btn soon" aria-disabled="true">クリケット用<br><small>まもなく発売</small></span><span class="btn soon" aria-disabled="true">ハイスコア用<br><small>まもなく発売</small></span><p class="note" style="grid-column:1/-1">購入ページは近日公開です。今は無料デモで使い心地をお試しください。お問い合わせは honchdartscup@gmail.com まで。</p></div>
+<div class="btns" style="justify-content:center"><a class="btn o" href="https://darts-1day.pages.dev/#/new">無料でデモ大会を作ってみる</a></div></div></div></section>
+<section id="faq" class="sec"><div class="wrap"><h2 class="display"><small>FAQ</small>よくある質問・ご利用上の注意</h2><details><summary>使える期間は？</summary><p>試合開始（組み合わせの発表）から18時間です。大会を作ってから7日以内に試合を始めてください。期間が過ぎると、見るだけになります。</p></details><details><summary>写真の撮り方のコツは？</summary><p>名前・点数・アワードの表が大きく写るように、近づくか、カメラの2倍ズームで撮ってください。読み取れないときは、勝った人をタップすれば進められます。</p></details><details><summary>写真はずっと残りますか？</summary><p>写真は撮影から30日後に自動で削除します。速報・順位など文字の記録は残ります。</p></details><details><summary>通知が届きません</summary><p>iPhoneは、大会ページを「ホーム画面に追加」して、そこから開かないと通知が届きません。Androidはそのままで届きます。</p></details><details><summary>途中でブラウザを閉じてしまった</summary><p>同じスマホ・同じブラウザで大会ページを開き直せば、続きから見られます。シークレットモード、別のブラウザやアプリ（iPhoneのホーム画面アイコンを含む）、スマホを変えた場合は、大会ページの上に並ぶ自分の名前を押してください。URLが分からなければ、主催者の運営画面「その他」→「大会ページのQRを見せる」を読み取ってください。</p></details><details><summary>主催者も参加できますか？</summary><p>できます。運営画面で自分の名前の「これが自分」を押すと、自分の出番や結果カードが出ます。</p></details><details><summary>管理パスワードを決めずに作ってしまった</summary><p>運営画面は、大会を作ったスマホからだけ開けます。予備のパスワードが運営画面の「大会情報の変更」に出るので、控えておいてください。</p></details></div></section>
+<section id="refund" class="sec"><div class="wrap"><h2 class="display"><small>REFUND</small>返金について</h2><ul class="list"><li><b>発行コードを使う前（大会を作る前）</b>：支払いから7日以内なら全額返金します。</li><li><b>大会を作ったあと</b>：返金はありません。ただし、当サービスの不具合で大会を行えなかった場合は全額返金します。</li><li>写真の自動読み取り（AI）は補助機能のため、読み取り結果を理由とする返金はありません。</li><li>管理パスワードを決めずに作り、予備パスワードの控えがないまま運営画面に入れなくなった場合は、返金はありません。</li><li><b>申し出方法</b>：<a href="mailto:honchdartscup@gmail.com">honchdartscup@gmail.com</a> に「PayPalの取引ID」「発行コード」「返金を希望する理由」を書いて送ってください。確認後、支払いに使われたPayPal（またはカード）へ返金します。</li></ul></div></section>
+<section id="legal" class="sec"><div class="wrap"><h2 class="display"><small>LEGAL</small>特定商取引法に基づく表記</h2><table><tr><th>販売事業者</th><td>junjun×AI工房（代表：井手淳一郎）</td></tr><tr><th>所在地・電話番号</th><td>ご請求があった場合、遅滞なく開示します</td></tr><tr><th>お問い合わせ</th><td><a href="mailto:honchdartscup@gmail.com">honchdartscup@gmail.com</a>（2日以内に返信）</td></tr><tr><th>商品名</th><td>DARTS MATCH MAKER 1日大会版（ゼロワン用／クリケット用／ハイスコア用）</td></tr><tr><th>価格</th><td>1大会 700円（税込）。モニター期間中は500円（税込）。海外はPayPal画面の米ドル表示</td></tr><tr><th>支払い方法</th><td>PayPal（PayPal残高・クレジットカード・デビットカード）</td></tr><tr><th>支払い時期</th><td>注文時</td></tr><tr><th>引き渡し</th><td>支払い確認後、すぐに発行コードを表示</td></tr><tr><th>商品代金以外の費用</th><td>インターネット接続・通信の費用</td></tr><tr><th>動作環境</th><td>最新のChrome・Safariなどのブラウザ。対応ダーツマシンはDARTSLIVE・PHOENIX。1大会8人（ダブルス8チーム）まで</td></tr><tr><th>返品・キャンセル</th><td><a href="#refund">返金について</a>のとおり</td></tr></table></div></section>
+<footer><a href="/">このページは junjun×AI工房 でAIと一緒に作りました 🤖</a></footer>
+</body></html>
