@@ -1,0 +1,1779 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>人生は詰将棋（無料お試し版）</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700;900&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<style>
+/* Layout: one phone-height column — HUD, scene picture (or a full talk-app screen), text box, 駒-shaped choices. Single dark look by choice (night phone screen over a shogi board). */
+:root{
+  --ink:#111417; --board:#1a1f23; --line:#2c343a; --paper:#e9e4d8; --dim:#8e9893;
+  --koma:#c8a46a; --koma-ink:#2a1e0e; --gold:#e8c873; --red:#d24a3f; --blue:#7fa7c9;
+  --chat-bg:#18212a; --chat-head:#10161c; --bub-them:#2a343d; --bub-me:#c8a46a;
+  --f-display:"Zen Old Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--ink);color:var(--paper);font-family:var(--f-body);font-size:15px;line-height:1.75;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));overflow:hidden}
+#app{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column;position:relative}
+button{font-family:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--koma);outline-offset:2px}
+.boardbg{position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:44px 44px;background-position:center;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
+
+.screen{flex:1;display:flex;flex-direction:column;min-height:0;position:relative;z-index:1}
+.center{justify-content:safe center;gap:20px;padding-block:24px;overflow-y:auto}
+h1.logo{font-family:var(--f-display);font-weight:900;font-size:clamp(40px,12vw,58px);line-height:1.1;letter-spacing:.06em;margin:0;text-wrap:balance}
+.sub{font-family:var(--f-display);color:var(--koma);font-size:18px;letter-spacing:.3em;margin:0}
+.tag{color:var(--dim);font-size:13px;margin:0}
+.lead{font-family:var(--f-display);font-size:17px;margin:0}
+.btnrow{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.btn{background:var(--board);border:1px solid var(--line);border-radius:6px;padding:14px 16px;font-size:15px;text-align:left;cursor:pointer}
+.btn.primary{background:var(--koma);color:var(--koma-ink);border-color:var(--koma);font-weight:700;text-align:center}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.small{font-size:12px;color:var(--dim)}
+.box{background:var(--board);border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.box h2{font-family:var(--f-display);font-size:18px;margin:0}
+.box p{margin:0}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.toggle{min-width:72px;text-align:center;padding:8px 10px;border-radius:999px;border:1px solid var(--line);background:var(--ink);cursor:pointer;font-size:13px}
+.toggle[aria-pressed="true"]{background:var(--koma);color:var(--koma-ink);border-color:var(--koma)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.charbtn{display:flex;flex-direction:column;gap:2px}
+.charbtn b{font-family:var(--f-display);font-size:16px}
+.titleart{border-radius:10px;overflow:hidden;border:1px solid var(--line);aspect-ratio:3/2;max-width:100%}
+.titleart svg{display:block;width:100%;height:100%}
+
+/* HUD */
+.hud{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-block:10px 6px;font-variant-numeric:tabular-nums}
+.meter{background:var(--board);border:1px solid var(--line);border-radius:6px;padding:4px 10px;display:flex;flex-direction:column}
+.meter .k{font-size:11px;color:var(--dim);letter-spacing:.12em}
+.meter .v{font-size:17px;font-weight:700;transition:color .3s}
+.meter.debt .v{color:var(--red)}
+.danger{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:11px;color:var(--dim);letter-spacing:.12em}
+.dbar{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.dbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--koma),var(--red));transition:width .6s}
+.glow{animation:glow 1.4s ease-out}
+@keyframes glow{0%{color:var(--gold);text-shadow:0 0 18px var(--gold)}100%{text-shadow:none}}
+.locked .meter .v{color:var(--red)!important}
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+
+/* scene */
+.place{display:flex;justify-content:space-between;align-items:baseline;padding-block:4px 6px;font-family:var(--f-display)}
+.place b{font-size:16px}
+.place span{font-size:12px;color:var(--dim)}
+.main{flex:1;min-height:0;position:relative;margin-bottom:10px}
+.stage{position:absolute;inset:0;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#0b0e11}
+.stage .img,.stage .img svg,.stage .img img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.stage .img{transition:opacity .5s}
+.stage .img.fade{opacity:0}
+.notice{position:absolute;left:10px;right:10px;top:10px;display:none;background:rgba(16,20,24,.92);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.5);animation:drop .35s ease}
+.notice.on{display:block}
+.notice .app{font-size:11px;color:var(--dim);display:flex;justify-content:space-between}
+.notice .msg{white-space:pre-wrap;margin-top:2px}
+.notice.ad .msg{color:#ffd9b0}
+@keyframes drop{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}
+.textbox{background:var(--board);border:1px solid var(--line);border-radius:8px;padding:14px 18px 22px;min-height:150px;max-height:42vh;overflow-y:auto;cursor:pointer;position:relative;flex:none}
+.textbox .name{font-family:var(--f-display);font-weight:700;color:var(--koma);font-size:16px;margin-bottom:4px;min-height:1em}
+.textbox .txt{font-size:19px;line-height:1.8;white-space:pre-wrap}
+.textbox.voice .txt{color:var(--blue)}
+/* 掛け子の後の「よくある手口」：注意書きらしく、明るい札＋ゴシック体で */
+.textbox.tip{background:#fff4c2;border:2px solid #e8a800;box-shadow:0 0 0 3px rgba(232,168,0,.18)}
+.textbox.tip .name{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo",sans-serif;color:#8a4b00;font-size:15px;letter-spacing:.08em}
+.textbox.tip .name::before{content:"⚠ "}
+.textbox.tip .txt{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic","Meiryo",sans-serif;color:#1d1a12;font-weight:700;font-size:18px;line-height:1.7}
+.textbox.tip .more{color:#8a6a2a}
+.textbox .more{position:absolute;right:12px;bottom:6px;font-size:11px;color:var(--dim)}
+.choices{display:flex;flex-direction:column;gap:8px;padding-block:10px 14px}
+.choices{counter-reset:ch}
+.koma{counter-increment:ch;position:relative;display:flex;align-items:center;gap:14px;width:100%;text-align:left;cursor:pointer;
+  font-size:18px;font-weight:900;line-height:1.45;color:#f4efe3;letter-spacing:.02em;padding:13px 40px 13px 12px;border-radius:10px;
+  background:linear-gradient(100deg,rgba(200,164,106,.16),rgba(200,164,106,.04) 55%,rgba(26,31,35,.9));
+  border:1px solid rgba(200,164,106,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 6px 18px rgba(0,0,0,.35);
+  transition:transform .12s,background .2s,border-color .2s;animation:chIn .35s ease both}
+.koma:nth-of-type(2){animation-delay:.06s}.koma:nth-of-type(3){animation-delay:.12s}.koma:nth-of-type(4){animation-delay:.18s}.koma:nth-of-type(5){animation-delay:.24s}
+@keyframes chIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.koma::before{content:counter(ch);flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
+  font-family:var(--f-body);font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--koma);border:2px solid var(--koma);background:rgba(0,0,0,.25)}
+.koma::after{content:"›";position:absolute;right:14px;top:50%;transform:translateY(-52%);font-size:24px;font-weight:400;color:var(--koma);opacity:.8}
+.koma:hover{border-color:var(--koma);background:linear-gradient(100deg,rgba(200,164,106,.26),rgba(200,164,106,.08) 60%,rgba(26,31,35,.9))}
+.koma:active{transform:scale(.98)}
+.koma.dark{color:#f6dcd8;border-color:rgba(210,74,63,.7);background:linear-gradient(100deg,rgba(210,74,63,.28),rgba(210,74,63,.06) 60%,rgba(26,31,35,.9))}
+.koma.dark::before{border-color:var(--red);color:#ff8f84}
+.koma.dark::after{color:var(--red)}
+.koma.big{font-size:21px;padding-block:20px;box-shadow:0 0 0 1px rgba(210,74,63,.35),0 0 26px rgba(210,74,63,.35)}
+.koma.big.dark{animation:chIn .35s ease both,lure 2.2s ease-in-out .4s infinite}
+@keyframes lure{50%{box-shadow:0 0 0 1px rgba(210,74,63,.6),0 0 38px rgba(210,74,63,.55)}}
+.koma.tiny{font-size:13px;font-weight:700;color:var(--dim);padding-block:8px;background:transparent;border-color:var(--line);box-shadow:none}
+.koma.tiny::before{width:22px;height:22px;font-size:11px;border-width:1px;border-color:var(--dim);color:var(--dim)}
+@media (prefers-reduced-motion:reduce){.koma,.koma.big.dark{animation:none}}
+.timerwrap{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;background:rgba(210,74,63,.12);border:1px solid rgba(210,74,63,.5)}
+.timerhead{display:flex;justify-content:space-between;align-items:baseline;color:#ff8f84;font-weight:900;font-size:15px;letter-spacing:.06em}
+.timerhead b{font-size:22px;font-variant-numeric:tabular-nums}
+.timer{height:14px;background:rgba(0,0,0,.45);border-radius:7px;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
+.timer i{display:block;height:100%;width:100%;border-radius:7px;background:linear-gradient(90deg,#8e1f17,var(--red) 60%,#ff8f84);box-shadow:0 0 12px rgba(210,74,63,.7)}
+.timerwrap.hurry{animation:hurry .5s ease-in-out infinite alternate}
+@keyframes hurry{to{background:rgba(210,74,63,.3)}}
+@media (prefers-reduced-motion:reduce){.timerwrap.hurry{animation:none}}
+
+/* talk app (full screen chat) */
+.chat{position:absolute;inset:0;display:none;flex-direction:column;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--chat-bg)}
+.chat[data-theme="crime"]{background:repeating-linear-gradient(135deg,rgba(255,255,255,.015) 0 2px,transparent 2px 9px),radial-gradient(ellipse at 50% -10%,rgba(150,24,36,.45),transparent 60%),linear-gradient(180deg,#1d0e14,#0c090c);border-color:#4a1a22}
+.chat[data-theme="crime"] .chathead{background:#160a0f;border-bottom-color:#5a1a24}
+.chat[data-theme="crime"] .chathead .ap{color:#d8616a}
+.chat[data-theme="crime"] .row.them .bub{background:#3a1d24;border:1px solid #5a2a32}
+.chat[data-theme="crime"] .av{background:#5a1a24;color:#ffd0d0}
+.chat[data-theme="crime"] .inputbar{background:#160a0f}
+.chat[data-theme="crime"] .daysep{background:rgba(90,20,30,.5)}
+.chat[data-theme="game"]{background:radial-gradient(1.5px 1.5px at 12% 18%,#bfe8ff,transparent),radial-gradient(1.5px 1.5px at 72% 9%,#ffd6f6,transparent),radial-gradient(1px 1px at 40% 30%,#fff,transparent),radial-gradient(1px 1px at 88% 40%,#bfe8ff,transparent),linear-gradient(rgba(80,200,255,.07) 1px,transparent 1px) 0 0/100% 26px,linear-gradient(90deg,rgba(80,200,255,.07) 1px,transparent 1px) 0 0/26px 100%,radial-gradient(ellipse at 50% 120%,rgba(180,60,255,.35),transparent 60%),linear-gradient(180deg,#0a1033,#150a2e);border-color:#3b3f9a}
+.chat[data-theme="game"] .chathead{background:linear-gradient(90deg,#1b1450,#0f2a55);border-bottom:2px solid;border-image:linear-gradient(90deg,#ff4fd8,#3fe0ff) 1}
+.chat[data-theme="game"] .chathead .nm{color:#bff3ff;text-shadow:0 0 8px rgba(63,224,255,.6)}
+.chat[data-theme="game"] .chathead .ap{color:#ff9ee9}
+.chat[data-theme="game"] .chathead .ap::before{content:"LV.42  ";color:#ffe36e;font-weight:900}
+.chat[data-theme="game"] .row.them .bub{background:rgba(24,36,96,.85);border:1px solid rgba(63,224,255,.55);box-shadow:0 0 10px rgba(63,224,255,.18)}
+.chat[data-theme="game"] .row.me .bub{background:linear-gradient(135deg,#ffd76a,#ff9e5e);color:#2a1408}
+.chat[data-theme="game"] .av{background:linear-gradient(135deg,#3fe0ff,#a86bff);color:#0a1033;border:2px solid #ffe36e}
+.chat[data-theme="game"] .row.them .who{color:#9fdfff}
+.chat[data-theme="game"] .daysep{background:rgba(63,224,255,.15);color:#bff3ff}
+.chat[data-theme="game"] .inputbar{background:#0f1440}
+.chat[data-theme="game"] .inputbar .fake{background:#1a2060;color:#8fa0d8}
+.chat[data-theme="game"] .meta{color:#8fa0d8}
+.chat[data-theme="sns"]{background:radial-gradient(circle at 15% 20%,rgba(255,140,200,.18) 0 40px,transparent 41px),radial-gradient(circle at 85% 70%,rgba(180,140,255,.16) 0 60px,transparent 61px),linear-gradient(180deg,#2a1530,#1a1026);border-color:#6b3a6b}
+.chat[data-theme="sns"] .chathead{background:linear-gradient(90deg,#3a1a40,#2a1840);border-bottom:2px solid #ff8cc8}
+.chat[data-theme="sns"] .chathead .nm{color:#ffd6ee}
+.chat[data-theme="sns"] .chathead .ap{color:#ff9ed2}
+.chat[data-theme="sns"] .row.them .bub{background:rgba(70,30,80,.9);border:1px solid rgba(255,140,200,.5)}
+.chat[data-theme="sns"] .row.me .bub{background:linear-gradient(135deg,#ffd0e6,#ffb3c9);color:#3a1020}
+.chat[data-theme="sns"] .av{background:linear-gradient(135deg,#ff8cc8,#b48cff);color:#2a1030;border:2px solid #fff0f8}
+.chat[data-theme="sns"] .row.them .who{color:#ffb3dd}
+.chat[data-theme="sns"] .daysep{background:rgba(255,140,200,.15);color:#ffd6ee}
+.chat[data-theme="sns"] .inputbar{background:#2a1530}
+.chat[data-theme="sns"] .inputbar .fake{background:#3a1f44;color:#c9a0c0}
+.chathead{display:flex;align-items:center;gap:10px;background:var(--chat-head);padding:10px 12px;border-bottom:1px solid var(--line)}
+.chathead .back{font-size:22px;color:var(--dim);line-height:1}
+.chathead .nm{font-weight:700;font-size:15px;line-height:1.2}
+.chathead .ap{font-size:11px;color:var(--dim)}
+.chathead .icons{margin-left:auto;display:flex;gap:14px;color:var(--dim);font-size:13px}
+.chatbody{flex:1;min-height:0;overflow-y:auto;padding:14px 10px 24px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
+.chatbody>*{flex:none}
+.cnote{font-size:14px!important}
+.daysep{align-self:center;font-size:11px;color:var(--dim);background:rgba(0,0,0,.25);padding:2px 10px;border-radius:999px}
+.row{display:flex;gap:8px;align-items:flex-end;max-width:100%}
+.row.them{align-self:flex-start}
+.row.me{align-self:flex-end;flex-direction:row-reverse}
+.av{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700;background:#3a2a2a;color:#e8c2bd;align-self:flex-start}
+.colm{display:flex;flex-direction:column;gap:2px;min-width:0}
+.row.them .who{font-size:11px;color:var(--dim)}
+.bub{max-width:min(70vw,300px);padding:9px 13px;border-radius:16px;font-size:16px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.row.them .bub{background:var(--bub-them);border-top-left-radius:4px}
+.row.me .bub{background:var(--bub-me);color:var(--koma-ink);border-top-right-radius:4px}
+.meta{font-size:10px;color:var(--dim);align-self:flex-end;white-space:nowrap;line-height:1.3;text-align:right}
+.bub.photo{padding:4px;width:200px}
+.bub.photo svg{display:block;width:100%;height:auto;border-radius:12px}
+.typing{display:flex;gap:4px;padding:12px 14px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--dim);animation:dot 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.3}30%{opacity:1}}
+.cnote{align-self:center;max-width:86%;text-align:center;font-size:13px;color:var(--blue);padding:4px 8px}
+.cnote.sys{color:var(--dim);font-size:12px}
+.inputbar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--chat-head);border-top:1px solid var(--line)}
+.inputbar .fake{flex:1;background:var(--chat-bg);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--dim)}
+#game.chatmode .chat{display:flex}
+#game.chatmode .stage,#game.chatmode .textbox,#game.chatmode .place{display:none}
+#game.chatmode .choices{padding-block:8px 14px;gap:6px;flex:none}
+#game.chatmode .main{margin-bottom:0}
+#game.chatmode .koma{border-radius:20px;background:var(--bub-them);color:var(--paper);font-weight:700;font-size:16px;padding:11px 36px 11px 16px;border:1px solid var(--line);box-shadow:none;gap:10px}
+#game.chatmode .koma::before{content:"返信";width:auto;height:auto;padding:0;border:0;border-radius:0;background:none;color:var(--dim);font-family:var(--f-body);font-size:11px;font-weight:500}
+#game.chatmode .koma.dark::before{color:#f3d6d2}
+#game.chatmode .koma.big{box-shadow:none}
+#game.chatmode .koma.dark{background:#3a1715;color:#f3d6d2}
+#game.chatmode .koma.next::before{content:""}
+#game.chatmode .koma.next{justify-content:center;background:transparent;color:var(--dim)}
+#game.chatmode .koma.next::after{content:""}
+
+/* overlays */
+.fx{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:0}
+.fx.dark{background:#000}.fx.white{background:#fff}
+.fx.on{animation:fxon 1.2s ease}
+.fx.white.on{animation:fxwhite .5s ease}
+@keyframes fxon{0%{opacity:0}25%{opacity:1}70%{opacity:1}100%{opacity:0}}
+@keyframes fxwhite{0%{opacity:0}15%{opacity:.85}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.shake,.glow,.notice{animation:none}.fx.on,.fx.white.on{animation-duration:.01s}.typing i{animation:none}}
+
+/* minigame */
+.rlegend{position:absolute;inset:auto 10px 10px 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rlegend>div{background:rgba(16,20,24,.92);border:1px solid var(--line);border-radius:8px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;font-size:12px;line-height:1.4}
+.rlegend b{color:var(--koma);font-size:11px}
+.rcanvas{position:absolute;inset:0;touch-action:manipulation}
+.rctrl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rctrl .koma{justify-content:center;padding:18px 12px;font-size:19px}
+.rctrl .koma::before,.rctrl .koma::after{content:none}
+.mg{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:10px}
+.guard{font-family:var(--f-display);text-align:center;font-size:15px;padding:12px;border-radius:8px;background:rgba(16,20,24,.9);border:1px solid var(--line);transition:background .2s}
+.guard.watch{background:rgba(90,22,18,.95);color:#f3d6d2}
+.guard.warn{background:rgba(70,58,20,.95)}
+.prog{height:10px;background:rgba(0,0,0,.6);border-radius:5px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--koma);transition:width .15s}
+.eye{transition:opacity .2s}
+
+/* ending */
+.end{overflow-y:auto;padding-block:18px 28px;gap:16px}
+.endart{border-radius:10px;overflow:hidden;border:1px solid var(--line);aspect-ratio:3/2;max-width:100%;flex:none}
+.endart svg{display:block;width:100%;height:100%}
+.stagelabel{display:inline-block;align-self:flex-start;font-size:12px;letter-spacing:.2em;padding:3px 10px;border:1px solid currentColor;border-radius:3px}
+.st-best{color:var(--koma)}.st-safe{color:var(--blue)}.st-arrest{color:var(--red)}.st-worst{color:var(--dim)}
+.end h2.et{font-family:var(--f-display);font-size:28px;margin:0;line-height:1.3;text-wrap:balance}
+.end .story{font-family:var(--f-display);font-size:16px;margin:0;white-space:pre-wrap}
+.tablewrap{overflow-x:auto}
+/* 縦が短い画面（パソコンの表示枠など）でも下まで見えるように */
+#game{overflow-y:auto;overscroll-behavior:contain}
+#game:not(.chatmode) .main{min-height:clamp(110px,26vh,320px)}
+#game.chatmode .main{min-height:260px}
+@media (max-height:780px){
+  .textbox{min-height:96px;max-height:34vh;padding:10px 14px 18px}
+  .textbox .txt{font-size:17px;line-height:1.7}
+  .koma{font-size:16px;padding:9px 36px 9px 10px}
+  .koma::before{width:26px;height:26px;font-size:14px}
+  .choices{gap:6px;padding-block:8px 10px}
+}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:500;font-size:11px;letter-spacing:.1em}
+td.pen{color:var(--red);font-weight:700}
+ul.plain{margin:0;padding-left:1.2em}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-variant-numeric:tabular-nums}
+.stat div{background:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 4px;min-width:0}
+.stat b{display:block;font-size:18px}
+.stat span{font-size:11px;color:var(--dim)}
+.help{border-color:var(--koma)}
+.conf{border:2px solid var(--red);align-items:flex-start}
+.maxs{border:2px solid var(--red);background:rgba(210,74,63,.08)}
+.maxs .rtag2{align-self:flex-start}
+.mhead{font-family:var(--f-display);font-size:30px;font-weight:900;color:#ff8f84;line-height:1.3}
+.rtag2{background:var(--red);color:#fff;font-weight:900;font-size:13px;letter-spacing:.2em;padding:3px 12px;border-radius:3px}
+.cm{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--gold)}
+.cm .zero,#cmoney.zero{color:var(--red);text-decoration:line-through}
+.stack tr{animation:stackIn .5s ease both}
+.stack tr:nth-child(2){animation-delay:.5s}.stack tr:nth-child(3){animation-delay:1s}.stack tr:nth-child(4){animation-delay:1.5s}.stack tr:nth-child(5){animation-delay:2s}.stack tr:nth-child(6){animation-delay:2.5s}.stack tr:nth-child(7){animation-delay:3s}.stack tr:nth-child(8){animation-delay:3.5s}
+@keyframes stackIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.stack tr{animation:none}}
+.help b{font-size:22px;color:var(--koma);font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:var(--dim);margin:0}
+.real{border:2px solid var(--red);background:rgba(210,74,63,.1)}
+.real .rtag{align-self:flex-start;background:var(--red);color:#fff;font-weight:900;font-size:13px;letter-spacing:.12em;padding:3px 10px;border-radius:3px}
+.real .rbody{font-size:17px;font-weight:700;line-height:1.75;color:#f4efe3}
+.real .rbody b{color:#ff8f84}
+.real a{color:var(--koma);font-size:13px}
+.trialnote{color:var(--koma);margin-top:10px}
+.copy{opacity:.6;margin-top:4px}
+.trialbox{margin-top:18px;border-color:var(--koma)}
+.trialbox h3{margin:0 0 6px;font-size:17px}
+.btn.wide{display:block;width:100%;text-align:center;text-decoration:none;margin:10px 0;box-sizing:border-box}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+img{-webkit-user-drag:none;pointer-events:none}
+</style>
+
+<div class="boardbg"></div>
+<div id="app"></div>
+<div class="fx dark" id="fxDark"></div>
+<div class="fx white" id="fxWhite"></div>
+
+<script>
+(()=>{
+const app=document.getElementById('app');
+const yen=n=>(n<0?'-':'')+'¥'+Math.abs(n).toLocaleString('ja-JP');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const SET=Object.assign({timer:true,timerLen:1,flash:true,vibe:true,sound:true,speed:28},store.get('tsume_settings',{}));
+const saveSet=()=>store.set('tsume_settings',SET);
+let seen=store.get('tsume_seen',[]);
+
+/* ================= illustrations ================= */
+// silhouettes
+const seat=(x,y,s=1,c='#0a0d10')=>`<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><circle cx="0" cy="-40" r="10"/><path d="M-15 0Q-16-28 0-29Q16-28 15 0Z"/></g>`;
+const man=(x,y,s=1,c='#0a0d10')=>`<g transform="translate(${x} ${y}) scale(${s})" fill="${c}"><circle cx="0" cy="-62" r="9"/><path d="M-12-6L-10-50Q0-55 10-50L12-6L5-6L4 0H1L0-24L-1 0H-4L-5-6Z"/></g>`;
+const glowDef=(id,c,o=.8)=>`<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity="${o}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
+const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const W=(body,defs='')=>`<svg viewBox="0 0 360 240" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs>${body}</svg>`;
+
+const IMG={
+classroom:()=>W(`<rect width="360" height="240" fill="#2e373c"/>
+ <rect x="12" y="18" width="128" height="112" fill="#a9c7d4"/>${rep(3,i=>`<rect x="${12+i*43}" y="18" width="3" height="112" fill="#4b5459"/>`)}<rect x="12" y="72" width="128" height="3" fill="#4b5459"/>
+ <polygon points="12,130 140,130 230,240 40,240" fill="#fff4d8" opacity=".1"/>
+ <rect x="168" y="30" width="176" height="74" fill="#1f3a31" stroke="#6b5233" stroke-width="5"/>
+ <path d="M184 52h60M184 66h88M184 80h44" stroke="#dfe7e0" stroke-width="2" opacity=".55"/>
+ <rect y="170" width="360" height="70" fill="#3b3229"/>
+ ${rep(3,i=>`<rect x="${30+i*110}" y="168" width="80" height="8" fill="#6b5233"/><rect x="${36+i*110}" y="176" width="4" height="30" fill="#4a3a28"/><rect x="${100+i*110}" y="176" width="4" height="30" fill="#4a3a28"/>`)}
+ ${seat(70,170,1.1,'#141a1e')}${seat(178,170,1.1,'#141a1e')}${seat(292,170,1.1,'#141a1e')}${seat(120,236,1.6,'#0b0e10')}`),
+room_night:()=>W(`<rect width="360" height="240" fill="#121823"/>
+ <rect x="226" y="26" width="108" height="92" fill="#0a111c"/><circle cx="306" cy="50" r="9" fill="#e9e4d8"/>
+ ${rep(18,i=>`<rect x="${232+(i*37)%96}" y="${88+(i*13)%26}" width="3" height="3" fill="#e8c873" opacity=".7"/>`)}
+ <rect x="218" y="22" width="16" height="104" fill="#232b38"/><rect x="326" y="22" width="16" height="104" fill="#232b38"/>
+ <rect y="196" width="360" height="44" fill="#0d1219"/>
+ <rect x="16" y="160" width="160" height="40" rx="4" fill="#202938"/><rect x="22" y="148" width="50" height="16" rx="6" fill="#2c3648"/>
+ <circle cx="118" cy="150" r="46" fill="url(#ph)"/>
+ ${seat(112,176,1.1,'#06080b')}<rect x="122" y="140" width="9" height="15" rx="2" fill="#d6e6ff"/>`,glowDef('ph','#8fb6ff',.55)),
+living:()=>W(`<rect width="360" height="240" fill="#382e24"/>
+ <circle cx="70" cy="70" r="90" fill="url(#lp)"/><path d="M58 40h24l6 22H52Z" fill="#e7c891"/><rect x="68" y="62" width="4" height="110" fill="#2a2118"/>
+ <rect x="210" y="70" width="110" height="64" rx="3" fill="#15181b"/><rect y="186" width="360" height="54" fill="#2a2118"/>
+ <rect x="100" y="150" width="120" height="44" rx="8" fill="#4d3d2f"/><rect x="96" y="138" width="128" height="18" rx="8" fill="#5a4838"/>
+ ${man(250,214,1.25,'#14100c')}${seat(160,166,1.0,'#14100c')}`,glowDef('lp','#ffd08a',.5)),
+konbini:(night)=>W(`<rect width="360" height="240" fill="${night?'#0b0f17':'url(#dusk)'}"/>
+ <rect x="30" y="54" width="300" height="150" fill="#1c2126"/><rect x="30" y="54" width="300" height="20" fill="#2d4a5c"/><rect x="30" y="74" width="300" height="4" fill="#c8733f"/>
+ <rect x="44" y="88" width="190" height="104" fill="#e3ece7"/>${rep(4,i=>`<rect x="52" y="${100+i*22}" width="174" height="3" fill="#9fb0a8"/>${rep(10,j=>`<rect x="${54+j*17}" y="${88+i*22}" width="10" height="11" fill="${['#d58a5a','#6f9fbf','#c9b45c','#8fb08a'][(i+j)%4]}"/>`)}`)}
+ <rect x="248" y="96" width="70" height="108" fill="#cfe0d9"/><rect x="282" y="96" width="2" height="108" fill="#8aa"/>
+ <rect y="204" width="360" height="36" fill="#1a1c1f"/>
+ <polygon points="44,192 234,192 280,240 0,240" fill="#e3ece7" opacity=".08"/>
+ ${night?`<rect width="360" height="240" fill="#300" opacity=".0"/>`:''}${man(120,190,1.1,'#2a3238')}`,`<linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f45"/><stop offset="1" stop-color="#c97b4a"/></linearGradient>`),
+robbery:()=>W(`<rect width="360" height="240" fill="#0b0f17"/>
+ <rect x="30" y="54" width="300" height="150" fill="#1c2126"/><rect x="44" y="88" width="190" height="104" fill="#c9d4cf"/>
+ ${rep(4,i=>`<rect x="52" y="${100+i*22}" width="174" height="3" fill="#7f8f88"/>`)}
+ <rect x="248" y="96" width="70" height="108" fill="#b9c8c2"/><rect y="204" width="360" height="36" fill="#121417"/>
+ <rect width="360" height="240" fill="#a0201a" opacity=".28"/>
+ ${man(100,190,1.15,'#050607')}${man(150,192,1.2,'#050607')}${man(282,200,1.25,'#050607')}`),
+street:()=>W(`<rect width="360" height="240" fill="#0c1118"/>
+ <polygon points="150,110 210,110 360,240 0,240" fill="#1c1f24"/><path d="M180 120v14M180 150v20M180 190v30" stroke="#5a5a4a" stroke-width="3"/>
+ ${[[60,40],[300,40],[118,80],[244,80]].map(([x,y])=>`<rect x="${x}" y="${y}" width="3" height="${150-y}" fill="#2b313a"/><circle cx="${x+1}" cy="${y}" r="40" fill="url(#sl)"/><circle cx="${x+1}" cy="${y}" r="4" fill="#ffe2a8"/>`).join('')}
+ <g stroke="#7b8a96" stroke-width="3" fill="none"><circle cx="230" cy="210" r="16"/><circle cx="276" cy="214" r="16" /><path d="M230 210l20-18 26 22M250 192h14"/></g>
+ <path d="M120 222l40-4" stroke="#c8a46a" stroke-width="4"/>`,glowDef('sl','#ffd08a',.35)),
+station:()=>W(`<rect width="360" height="240" fill="#0d1119"/>
+ <rect x="150" y="40" width="190" height="160" fill="#1a1f27"/><rect x="164" y="80" width="160" height="90" fill="#e9c88c" opacity=".85"/>${rep(3,i=>`<rect x="${164+i*54}" y="80" width="3" height="90" fill="#6b5233"/>`)}
+ <rect x="0" y="40" width="120" height="160" fill="#141820"/>${rep(6,i=>`<rect x="${12+(i%3)*36}" y="${56+Math.floor(i/3)*50}" width="22" height="30" fill="#2c3646"/>`)}
+ <rect y="200" width="360" height="40" fill="#15171b"/>
+ <circle cx="96" cy="150" r="30" fill="url(#ph)"/>${man(94,204,1.3,'#05070a')}<rect x="100" y="140" width="6" height="10" rx="1" fill="#d6e6ff"/>
+ ${man(260,200,1.15,'#05070a')}${man(290,202,1.15,'#05070a')}`,glowDef('ph','#8fb6ff',.5)),
+car:()=>W(`<rect width="360" height="240" fill="#05070a"/>
+ <path d="M20 30Q180 0 340 30L330 140H30Z" fill="#0e1622"/>
+ ${rep(14,i=>`<circle cx="${30+(i*53)%300}" cy="${60+(i*29)%70}" r="${6+(i%4)*4}" fill="${['#e8c873','#d24a3f','#7fa7c9','#e9e4d8'][i%4]}" opacity=".35"/>`)}
+ <path d="M0 140H360V240H0Z" fill="#0a0c0f"/><path d="M40 150Q180 128 320 150" stroke="#1d2530" stroke-width="10" fill="none"/>
+ ${seat(100,240,2.2,'#000')}${seat(250,240,2.1,'#000')}<rect x="168" y="160" width="26" height="12" rx="2" fill="#7fa7c9" opacity=".6"/>`),
+airport:()=>W(`<rect width="360" height="240" fill="url(#sky)"/>
+ <path d="M60 80l120 10 60-26 10 4-40 30 70 6 14-12 8 2-8 18-90 2-40 24-12-2 20-24-100-10Z" fill="#141a22" opacity=".9"/>
+ ${rep(8,i=>`<rect x="${i*46}" y="0" width="4" height="170" fill="#151b22"/>`)}<rect y="166" width="360" height="74" fill="#1f2328"/>
+ <rect x="230" y="20" width="110" height="26" fill="#0b0e11"/><text x="285" y="38" fill="#e8c873" font-size="12" text-anchor="middle" font-family="sans-serif">DEPARTURES</text>
+ ${rep(7,i=>man(30+i*48,236-(i%2)*6,.95+(i%3)*.1,'#0a0d10'))}`,`<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3550"/><stop offset="1" stop-color="#c98a5a"/></linearGradient>`),
+compound:()=>W(`<rect width="360" height="240" fill="#0a0e12"/>
+ <polygon points="300,20 200,200 360,200 360,60" fill="#fff6d0" opacity=".07"/><circle cx="300" cy="20" r="6" fill="#fff6d0"/>
+ <rect x="60" y="70" width="230" height="130" fill="#1e2428"/>${rep(10,i=>`<rect x="${76+(i%5)*44}" y="${86+Math.floor(i/5)*52}" width="26" height="30" fill="${i%3?'#2a3238':'#c9b07a'}"/>${rep(4,j=>`<rect x="${78+(i%5)*44+j*6}" y="${86+Math.floor(i/5)*52}" width="2" height="30" fill="#0a0e12"/>`)}`)}
+ <path d="M10 200q8-60 30-90q-24 10-40 0q20-14 46-6q-8-20 6-30q4 26-6 40q20-6 34 6q-26 0-38 10q-10 30-12 70Z" fill="#06080a"/>
+ <rect y="198" width="360" height="42" fill="#121619"/>${rep(25,i=>`<rect x="${i*15}" y="150" width="2" height="90" fill="#3a4248"/>`)}<path d="M0 150h360M0 156h360" stroke="#3a4248" stroke-width="2"/>
+ <path d="M0 146 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6" stroke="#3a4248" fill="none" transform="scale(2 1)"/>`),
+callroom:()=>W(`<rect width="360" height="240" fill="#14181b"/>
+ <rect x="140" y="14" width="80" height="44" fill="#26303a"/>${rep(6,i=>`<rect x="${144+i*13}" y="14" width="3" height="44" fill="#0a0d10"/>`)}
+ <rect y="170" width="360" height="70" fill="#1d2226"/>
+ ${rep(4,i=>`<rect x="${14+i*88}" y="120" width="64" height="40" fill="#3b6aa0" opacity=".85"/><circle cx="${46+i*88}" cy="140" r="44" fill="url(#mon)"/><rect x="${6+i*88}" y="160" width="80" height="8" fill="#2a2f34"/>`)}
+ ${rep(4,i=>seat(46+i*88,212,1.25,'#06080a')+`<path d="M${33+i*88} 162q13-18 26 0" stroke="#06080a" stroke-width="3" fill="none"/>`)}
+ ${man(330,236,1.3,'#000')}`,glowDef('mon','#7fb0e6',.35)),
+hideroom:()=>W(`<rect width="360" height="240" fill="#25292b"/>
+ <rect x="230" y="30" width="80" height="70" fill="#0d1520"/>${rep(6,i=>`<rect x="${232+i*13}" y="30" width="3" height="70" fill="#1a1d1f"/>`)}<circle cx="290" cy="52" r="6" fill="#e9e4d8"/>
+ <polygon points="230,100 310,100 260,210 160,210" fill="#c9d6e8" opacity=".08"/>
+ <rect y="196" width="360" height="44" fill="#1b1e20"/><rect x="30" y="186" width="150" height="20" rx="4" fill="#3b3f42"/>
+ <g stroke="#9aa3a8" stroke-width="2" opacity=".6">${rep(4,i=>`<path d="M${40+i*8} 60v26"/>`)}<path d="M36 80l36-16"/>${rep(3,i=>`<path d="M${88+i*8} 60v26"/>`)}</g>
+ ${seat(110,196,1.25,'#0b0d0e')}`),
+corridor:()=>W(`<rect width="360" height="240" fill="#1a1d20"/>
+ <polygon points="0,0 140,80 140,170 0,240" fill="#24282b"/><polygon points="360,0 220,80 220,170 360,240" fill="#202427"/>
+ <rect x="140" y="80" width="80" height="90" fill="#0e1012"/><rect x="164" y="104" width="32" height="66" fill="#2c3236"/>
+ <polygon points="0,240 140,170 220,170 360,240" fill="#141618"/><rect x="170" y="60" width="20" height="6" fill="#fff6d0"/>
+ ${man(180,172,.9,'#000')}<path d="M40 40v150M80 60v118" stroke="#30363a" stroke-width="6"/>`),
+outside:()=>W(`<rect width="360" height="240" fill="#141a20"/>
+ <polygon points="140,120 220,120 360,240 0,240" fill="#3a3024"/>
+ ${rep(3,i=>`<rect x="${10+i*40}" y="${90+i*6}" width="34" height="40" fill="#2a2620"/><rect x="${14+i*40}" y="${96+i*6}" width="26" height="10" fill="#e8b860" opacity=".6"/>`)}
+ ${rep(3,i=>`<rect x="${226+i*44}" y="${96+i*6}" width="38" height="40" fill="#2a2620"/>`)}
+ <path d="M300 120q-6-40 10-70q-18 8-30 0q16-12 34-4q-4-18 6-24q4 20-4 30q16-2 26 6q-20 0-28 8q-8 24-6 54Z" fill="#06080a"/>
+ ${man(150,214,1.2,'#080a0c')}${man(260,150,.6,'#c9b07a')}${man(272,152,.6,'#c9b07a')}`),
+door:()=>W(`<rect width="360" height="240" fill="#0b0f15"/>
+ <circle cx="70" cy="120" r="110" fill="url(#rd)"/><circle cx="300" cy="120" r="110" fill="url(#bl)"/>
+ <rect x="80" y="40" width="200" height="170" fill="#232830"/><rect x="150" y="80" width="62" height="130" fill="#3a2f25"/><circle cx="202" cy="146" r="3" fill="#c8a46a"/>
+ <rect x="240" y="70" width="30" height="26" fill="#e8c873" opacity=".5"/><rect y="208" width="360" height="32" fill="#14171b"/>
+ ${man(120,236,1.3,'#000')}${man(250,236,1.3,'#000')}`,glowDef('rd','#d24a3f',.55)+glowDef('bl','#4a7fd2',.55)),
+police:()=>W(`<rect width="360" height="240" fill="#0d1218"/>
+ <rect x="110" y="60" width="140" height="150" fill="#dfe3e0"/><polygon points="100,60 180,24 260,60" fill="#3a4a5a"/>
+ <circle cx="180" cy="52" r="8" fill="#d24a3f"/><circle cx="180" cy="52" r="36" fill="url(#rd)"/>
+ <rect x="150" y="120" width="60" height="90" fill="#f3e6b8"/><rect x="128" y="80" width="104" height="22" fill="#2d4a6c"/>
+ <rect y="208" width="360" height="32" fill="#1a1d22"/>${man(90,236,1.2,'#000')}${man(66,236,1.1,'#000')}`,glowDef('rd','#d24a3f',.6)),
+empty:()=>W(`<rect width="360" height="240" fill="#0f1112"/>
+ <rect x="150" y="60" width="60" height="140" fill="#1a1d1f"/><rect x="150" y="60" width="60" height="140" fill="none" stroke="#2c3236"/>
+ <rect y="200" width="360" height="40" fill="#0b0c0d"/><rect x="176" y="200" width="8" height="40" fill="#fff6d0" opacity=".08"/>`),
+gamescreen:()=>W(`<rect width="360" height="240" fill="#0e1430"/>
+ ${rep(30,i=>`<circle cx="${(i*67)%360}" cy="${(i*41)%160}" r="${1+(i%3)}" fill="#c8d8ff" opacity=".6"/>`)}
+ <path d="M0 200q90-60 180-20t180-30V240H0Z" fill="#1c2a5a"/><path d="M180 70l14 40-14 70-14-70Z" fill="#c8a46a"/><circle cx="180" cy="66" r="10" fill="#e8c873"/>`),
+};
+const PHOTO={uke:'art/33.webp',konbini_f:'art/37.webp',atm:'art/32.webp',interrogation:'art/34.webp',seminar:'art/30.webp',loan:'art/31.webp',photo_night:'art/26.webp',bottakuri:'art/27.webp',family:'art/28.webp',child:'art/29.webp',cafe:'art/21.webp',party_room:'art/22.webp',room_f:'art/35.webp',living_f:'art/36.webp',classroom:'art/01.webp',room_night:'art/02.webp',living:'art/03.webp',konbini:'art/04.webp',konbiniN:'art/05.webp',robbery:'art/06.webp',street:'art/07.webp',station:'art/08.webp',car:'art/09.webp',airport:'art/10.webp',compound:'art/11.webp',callroom:'art/12.webp',hideroom:'art/13.webp',corridor:'art/14.webp',outside:'art/15.webp',police:'art/16.webp',door:'art/17.webp',empty:'art/18.webp',arrival:'art/20.webp',house:'art/19.webp',gamble:'art/25.webp',mihari:'art/38.webp',hakobi:'art/39.webp',wagon:'art/40.webp',flee:'art/41.webp',mensetsu:'art/42.webp',wife:'art/43.webp',hoikuen:'art/44.webp',host:'art/45.webp',pp_hand:'art/46.webp',booth:'art/47.webp',shutchou:'art/48.webp',slump:'art/49.webp',hankagai:'art/23.webp',party_abroad:'art/24.webp',uke_m:'art/50.webp',papa:'art/51.webp',sousa:'art/52.webp',room_w:'art/53.webp',callroom_f:'art/54.webp',houmon:'art/55.webp',dekakeru:'art/56.webp',seikyu:'art/57.webp',kuruma_f:'art/58.webp',hotel_run:'art/59.webp',negao:'art/60.webp',fukugyo:'art/61.webp',souko:'art/62.webp',chichi:'art/63.webp',kokuhaku:'art/64.webp',haha_f:'art/65.webp',urikake:'art/66.webp',oshi:'art/67.webp',setsumeikai:'art/68.webp',roji:'art/69.webp',densha:'art/70.webp',joushi:'art/71.webp',izakaya:'art/72.webp',shuttou:'art/73.webp',room_oshi:'art/74.webp',bed_f:'art/75.webp',hoikuen_mae:'art/76.webp',kikoku_f:'art/77.webp'};
+IMG.konbiniN=()=>IMG.konbini(true);
+IMG.room_f=()=>IMG.room_night();
+IMG.living_f=()=>IMG.living();
+const WMAP={hideroom:'bed_f',callroom:'callroom_f',room_night:'room_w',living:'haha_f',airport:'kikoku_f'};
+const art=k0=>{ const k=(typeof ST!=='undefined'&&ST&&ST.route==='w'&&WMAP[k0])||k0; return PHOTO[k]?`<img src="${PHOTO[k]}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">`:(IMG[k]?IMG[k]():''); };
+
+/* ================= effects ================= */
+let audio=null;
+/* 本物の効果音（効果音ラボ）。読み込めないときは合成音にもどる */
+const SND_NAMES=['vibe','run','dash','shock','doorbreak','stepin','crowd','plane','keyboard','pickup','hangup','door'];
+const sndCache={};
+function sndBase(n){ if(!sndCache[n]){ const a=new Audio('snd/'+n+'.mp3'); a.preload='auto'; sndCache[n]=a; } return sndCache[n]; }
+function sndReady(n){ const a=sndBase(n); return !a.error; }
+function snd(n,vol){ if(!SET.sound) return null; try{ const base=sndBase(n); if(base.error) return null; const a=base.cloneNode(); a.volume=vol==null?1:vol; const p=a.play(); if(p&&p.catch) p.catch(()=>{}); return a; }catch(e){ return null; } }
+function sndPreload(){ SND_NAMES.forEach(sndBase); }
+document.addEventListener('pointerdown',sndPreload,{once:true});
+function buzz(){ if(!SET.sound) return; try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type='sawtooth';o.frequency.value=58;g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.18,audio.currentTime+.03);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.55);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.6)}catch(e){} }
+function pop(){
+  if(!SET.sound) return;
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.08,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.25);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.3)}catch(e){}
+}
+function ping(short){
+  if(short) return pop();
+  vibe([350,150,350]);
+  if(!SET.sound) return;
+  if(sndReady('vibe')&&snd('vibe',.85)) return;
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    const t=audio.currentTime;
+    // phone vibrating on a desk: low buzzing hum, two pulses "ブーッ、ブーッ"
+    const o=audio.createOscillator(), lfo=audio.createOscillator(), lg=audio.createGain(), f=audio.createBiquadFilter(), g=audio.createGain();
+    o.type='sawtooth'; o.frequency.value=150;
+    lfo.type='square'; lfo.frequency.value=38; lg.gain.value=22; lfo.connect(lg).connect(o.frequency);
+    f.type='lowpass'; f.frequency.value=420; f.Q.value=2;
+    g.gain.setValueAtTime(.0001,t);
+    (short?[[0,.2]]:[[0,.38],[.55,.38]]).forEach(([s,d])=>{
+      g.gain.exponentialRampToValueAtTime(.32,t+s+.03);
+      g.gain.setValueAtTime(.32,t+s+d-.04);
+      g.gain.exponentialRampToValueAtTime(.0001,t+s+d);
+    });
+    o.connect(f).connect(g).connect(audio.destination);
+    o.start(t); lfo.start(t); o.stop(t+1); lfo.stop(t+1);
+  }catch(e){}
+}
+function ac(){ audio=audio||new (window.AudioContext||window.webkitAudioContext)(); return audio; }
+function noiseBuf(sec,brown){ const a=ac(), sr=a.sampleRate, len=Math.floor(sr*sec), b=a.createBuffer(1,len,sr), d=b.getChannelData(0); let l=0; for(let i=0;i<len;i++){ const w=Math.random()*2-1; if(brown){ l=(l+.02*w)/1.02; d[i]=l*3.5; } else d[i]=w; } return b; }
+function raidSound(){
+  if(!SET.sound) return;
+  try{
+    const a=ac(), t0=a.currentTime;
+    // door forced open: heavy thud + crack
+    [0,.5].forEach(o=>{
+      const src=a.createBufferSource(); src.buffer=noiseBuf(.35,true); const f=a.createBiquadFilter(); f.type='lowpass'; f.frequency.value=380;
+      const g=a.createGain(); g.gain.setValueAtTime(.9,t0+o); g.gain.exponentialRampToValueAtTime(.0001,t0+o+.35);
+      src.connect(f).connect(g).connect(a.destination); src.start(t0+o);
+      const c=a.createBufferSource(); c.buffer=noiseBuf(.08); const cf=a.createBiquadFilter(); cf.type='highpass'; cf.frequency.value=1800;
+      const cg=a.createGain(); cg.gain.setValueAtTime(.35,t0+o); cg.gain.exponentialRampToValueAtTime(.0001,t0+o+.08);
+      c.connect(cf).connect(cg).connect(a.destination); c.start(t0+o);
+    });
+    // many boots rushing in
+    const step=noiseBuf(.08);
+    for(let r=0;r<4;r++){
+      const base=t0+.9+r*.07, iv=.17+r*.015;
+      for(let i=0;i<14;i++){
+        const t=base+i*iv+Math.random()*.02, v=.45*(i<3?(i+1)/3:1)*(1-i/18);
+        const s=a.createBufferSource(); s.buffer=step; s.playbackRate.value=.7+Math.random()*.4;
+        const f=a.createBiquadFilter(); f.type='lowpass'; f.frequency.value=700+r*120;
+        const g=a.createGain(); g.gain.value=v; s.connect(f).connect(g).connect(a.destination); s.start(t);
+        const th=a.createOscillator(); th.frequency.setValueAtTime(80,t); th.frequency.exponentialRampToValueAtTime(40,t+.08);
+        const tg=a.createGain(); tg.gain.setValueAtTime(v*.7,t); tg.gain.exponentialRampToValueAtTime(.0001,t+.1);
+        th.connect(tg).connect(a.destination); th.start(t); th.stop(t+.12);
+      }
+    }
+  }catch(e){}
+}
+let amb=null;
+function ambient(on){
+  if(!on||!SET.sound){ if(amb){ amb.stop(); amb=null; } return; }
+  if(amb) return;
+  if(sndReady('keyboard')){ try{ const k=sndBase('keyboard').cloneNode(); k.loop=true; k.volume=.28; const p=k.play(); if(p&&p.catch) p.catch(()=>{}); amb={stop(){ try{k.pause();}catch(e){} }}; return; }catch(e){} }
+  try{
+    const a=ac(), t=a.currentTime;
+    // murmur of many people talking on phones
+    const src=a.createBufferSource(); src.buffer=noiseBuf(4,true); src.loop=true;
+    const bp=a.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=520; bp.Q.value=1.1;
+    const g=a.createGain(); g.gain.value=0; g.gain.linearRampToValueAtTime(.16,t+1.2);
+    const mods=[4.3,6.1,7.7].map(fq=>{ const o=a.createOscillator(); o.frequency.value=fq; const og=a.createGain(); og.gain.value=.05; o.connect(og).connect(g.gain); o.start(); return o; });
+    src.connect(bp).connect(g).connect(a.destination); src.start();
+    // keyboard clicks
+    const click=noiseBuf(.03);
+    const tick=setInterval(()=>{ const n=1+Math.floor(Math.random()*4); for(let i=0;i<n;i++){ const tt=a.currentTime+i*.09+Math.random()*.03; const s=a.createBufferSource(); s.buffer=click; const f=a.createBiquadFilter(); f.type='highpass'; f.frequency.value=2500; const cg=a.createGain(); cg.gain.value=.08+Math.random()*.06; s.connect(f).connect(cg).connect(a.destination); s.start(tt); } },420);
+    amb={stop(){ clearInterval(tick); try{ const n=a.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value,n); g.gain.linearRampToValueAtTime(0,n+.6); src.stop(n+.7); mods.forEach(o=>o.stop(n+.7)); }catch(e){} }};
+  }catch(e){}
+}
+function plane(){
+  if(!SET.sound) return;
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    const t=audio.currentTime, sr=audio.sampleRate, len=sr*6;
+    const buf=audio.createBuffer(1,len,sr), d=buf.getChannelData(0);
+    let last=0; for(let i=0;i<len;i++){ const w=Math.random()*2-1; last=(last+0.02*w)/1.02; d[i]=last*3.5+w*0.25; }
+    const src=audio.createBufferSource(); src.buffer=buf;
+    // jet roar: noise swept through a rising band-pass, swelling then fading as it passes overhead
+    const bp=audio.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=0.7;
+    bp.frequency.setValueAtTime(220,t); bp.frequency.exponentialRampToValueAtTime(900,t+3.2); bp.frequency.exponentialRampToValueAtTime(380,t+6);
+    const lp=audio.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=2400;
+    const g=audio.createGain(); g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.55,t+2.6); g.gain.setValueAtTime(.55,t+3.4); g.gain.exponentialRampToValueAtTime(.0001,t+6);
+    const hum=audio.createOscillator(), hg=audio.createGain(); hum.type='sawtooth'; hum.frequency.setValueAtTime(55,t); hum.frequency.linearRampToValueAtTime(70,t+3.2); hum.frequency.linearRampToValueAtTime(48,t+6);
+    const hl=audio.createBiquadFilter(); hl.type='lowpass'; hl.frequency.value=160;
+    hg.gain.setValueAtTime(.0001,t); hg.gain.exponentialRampToValueAtTime(.22,t+2.8); hg.gain.exponentialRampToValueAtTime(.0001,t+6);
+    src.connect(bp).connect(lp).connect(g).connect(audio.destination);
+    hum.connect(hl).connect(hg).connect(audio.destination);
+    src.start(t); src.stop(t+6); hum.start(t); hum.stop(t+6);
+  }catch(e){}
+}
+function steps(gap,n){
+  gap=gap||.27; n=n||12;
+  if(!SET.sound) return;
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    const t0=audio.currentTime, sr=audio.sampleRate;
+    const len=Math.floor(sr*.09), buf=audio.createBuffer(1,len,sr), d=buf.getChannelData(0);
+    for(let i=0;i<len;i++){ d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3); }
+    // running on asphalt: ~3.5 steps a second, slightly uneven, fading into the distance
+    for(let i=0;i<n;i++){
+      const t=t0+i*gap+(i%2?.015:0)+Math.random()*.015;
+      const src=audio.createBufferSource(); src.buffer=buf; src.playbackRate.value=.85+Math.random()*.3;
+      const f=audio.createBiquadFilter(); f.type='lowpass'; f.frequency.value=900+(i%2)*250;
+      const thud=audio.createOscillator(); thud.type='sine'; thud.frequency.setValueAtTime(95,t); thud.frequency.exponentialRampToValueAtTime(45,t+.08);
+      const g=audio.createGain(), gt=audio.createGain(); const v=.55*(1-i/(n+2));
+      g.gain.value=v; gt.gain.setValueAtTime(v*.6,t); gt.gain.exponentialRampToValueAtTime(.0001,t+.1);
+      src.connect(f).connect(g).connect(audio.destination); thud.connect(gt).connect(audio.destination);
+      src.start(t); thud.start(t); thud.stop(t+.12);
+    }
+  }catch(e){}
+}
+function vibe(p){ if(!SET.vibe) return; try{navigator.vibrate&&navigator.vibrate(p||[120,60,120])}catch(e){} }
+function overlay(id){ const el=document.getElementById(id); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
+function fx(kind){
+  if(kind==='dark') overlay('fxDark');
+  if(kind==='flash'){ if(SET.flash) overlay('fxWhite'); else overlay('fxDark'); }
+  if(kind==='vibe') vibe();
+  if(kind==='buzz') buzz();
+  if(kind==='run'){ if(!(sndReady('run')&&snd('run',.8))) steps(); }
+  if(kind==='dash'){ if(!(sndReady('dash')&&snd('dash',.9))) steps(.16,22); }
+  if(kind==='plane'){ if(!(sndReady('plane')&&snd('plane',.8))) plane(); }
+  if(kind==='raid'){ if(sndReady('doorbreak')&&snd('doorbreak',1)){ setTimeout(()=>snd('stepin',.9),450); setTimeout(()=>snd('crowd',.85),800); } else raidSound(); }
+  if(kind==='door') snd('door',.8);
+  if(kind==='pickup') snd('pickup',.9);
+  if(kind==='hangup') snd('hangup',.8);
+  if(kind==='shake'){ const h=document.querySelector('.hud'); if(h){h.classList.remove('shake');void h.offsetWidth;h.classList.add('shake')} vibe([60,40,60,40,60]); }
+  if(kind==='punish'){ fx('flash'); if(!(sndReady('shock')&&snd('shock',.75))) buzz(); vibe([300]); }
+}
+
+/* ================= お試し版の設定 ================= */
+const TRIAL={
+  survey:'',   // ← アンケート（Googleフォーム）のURLをここに入れる
+  contact:'',  // ← 全ルート版の相談先（AI工房のページやInstagramのURL）
+};
+document.addEventListener('contextmenu',e=>e.preventDefault());
+/* ================= state ================= */
+let ST;
+let ME='ユウト', FR='タクミ';
+const ADULT=()=>ST&&['a','w','mar','o30'].includes(ST.route);
+const SA_SHARED=['h_recruit','promo1','apt','job3_stop','job3_call','job3_obey'];
+function nm(t){ if(typeof t==='string'&&ST&&ST.route==='mar'&&!ST._own) return t.replace(/母さん/g,'ハナ'); if(typeof t==='string'&&ST&&ST.route==='w'&&!ST._own) return t.replace(/俺/g,'私').replace(/男の子/g,'女の子').replace(/少年/g,'少女'); if(typeof t!=='string'||!ST||ST.route!=='f') return t; return t.replace(/ユウト/g,ME).replace(/タクミ/g,FR).replace(/俺/g,'私'); }
+function newState(grade,route){
+  route=route||'m'; ME=route==='f'?'ミオ':(route==='a'?'ショウタ':(route==='w'?'アヤカ':route==='mar'?'タカシ':route==='o30'?'ヒロシ':'ユウト')); FR=route==='f'?'サキ':'タクミ';
+  return {grade, route, age: route==='a'?24:route==='w'?23:route==='mar'?34:route==='o30'?38:(grade===3?18:(grade===2?17:16)), money:0, debt:0, danger:0, earned:0, refused:0, timeouts:0,
+    f:{}, day:3, hints:0, caught:0, miss:0, waited:0, lock:false, rank:0, quotaOK:0, victims:0, recruited:0, manageN:0, chats:{}, clock:21*60+40};
+}
+
+/* ================= scenes ================= */
+// Story scene lines: [who,text]  ''=narration  '心'=inner voice  else speaker name.
+// Talk scenes (chat:{...}) lines: ['them',t] ['me',t] ['心',t] ['',system note]. t may be '[photo:house]'.
+// Effects: {m},{d},{r},{earn},{fx},{set},{notice:[kind,app,text]|null},{img},{miss},{caught}
+const BOSS={id:'boss',name:'リク（採用担当）',app:'匿名トークアプリ',icon:'リ',theme:'crime'};
+const S={
+intro:{place:['4月','教室・昼休み'],img:'classroom',lines:[
+  ['',()=>`高校${ST.grade}年の春。部活はバスケ部。成績は真ん中くらい。`],
+  {m:3000},
+  ['タクミ','ユウト、昨日のゲームイベどうだった？'],
+  [ME,'課金したけど、あと一息でTOPになれそうだった〜。金続かねぇ'],
+  ['心','強くなって、TOPになりたい……。そのためには、課金しないと。'],
+ ],next:'gacha'},
+gacha:{place:['5月','自分の部屋・夜'],img:'room_night',lines:[
+  {notice:['ad','ゲーム','期間限定ガチャ　本日23:59まで\nSSR確率2倍！']},
+  ['','気づけば、今月のお小遣いは全部ガチャに消えていた。'],
+  {m:-3000},
+  [ME,'……あと少しで出るのに'],
+  {notice:null},
+  ['','タクミに5,000円を借りた。「来週返すから」'],
+  {d:5000},
+ ],choices:[
+  {t:'課金をやめる',to:'stop'},
+  {t:'親に正直に話す',to:'tellparent'},
+  {t:'タクミにもっと借りる',to:'borrow'},
+  {t:'「スマホだけで即日」の投稿を見る',to:'postB'},
+ ]},
+stop:{place:['5月','自分の部屋'],img:'room_night',lines:[
+  ['','ゲームのアプリを、そっと消した。'],
+  ['心','でも、タクミへの5,000円は返さないと。'],
+ ],next:'work1'},
+tellparent:{place:['5月','リビング'],img:'living',lines:[
+  ['母','……5,000円も借りたの？　ちゃんと返しなさい'],
+  ['','怒られた。でも、返すお金は自分でバイトして作ることになった。'],
+  {set:{told:true}},
+ ],next:'work1'},
+work1:{place:['6月','コンビニ・夕方'],img:'konbini',lines:[
+  ['','週3日、コンビニのバイトを始めた。品出しは思ったより重い。'],
+  {m:24000},
+  ['','初めての給料で、タクミに返した。'],
+  {d:-5000},{m:-5000},
+  {notice:['ad','SNS','【即日】スマホだけで日給5万\n未経験OK・学生歓迎']},
+  ['心','……5万？　バイト2週間分じゃん。'],
+ ],choices:[
+  {t:'無視する',to:'expense',refuse:true},
+  {t:'開いてみる',to:'postB'},
+ ]},
+expense:{place:['7月','帰り道'],img:'street',lines:[
+  {notice:null},
+  ['','電動キックボードで角を曲がったとき、止めてあった自転車にぶつけた。'],
+  {fx:'shake'},
+  ['持ち主','修理代、3万円になります'],
+  {d:30000},
+  ['心','やっと返したのに。また借金かよ。'],
+  {notice:['dm','メッセージ','まだ迷ってる？　今なら1回で10万。ホワイト案件だよ']},
+ ],choices:[
+  {t:'バイトのシフトを増やす',to:'work2',refuse:true},
+  {t:'DMに返信する',to:'postB'},
+ ]},
+work2:{place:['8月','コンビニ・夜'],img:'konbiniN',lines:[
+  {notice:null},
+  ['','テスト前でもシフトに入った。足が棒みたいだ。'],
+  {m:30000},
+  ['','修理代を払い終えた。手元にはほとんど残らない。'],
+  {d:-30000},{m:-30000},
+  {notice:['dm','メッセージ','最後のチャンス。1回だけでいい。10万すぐ払う']},
+  ['心','1回だけなら……誰にもバレないんじゃないか。'],
+ ],timer:7,timeout:0,voice:'今じゃなくていいよな。1回だけなら。',choices:[
+  {t:'1回だけ、やってみる',to:'apply',big:true,dark:true},
+  {t:'明日もシフトに入る',to:()=>ST.f.told?'E:told':'E:best',tiny:true,refuse:true},
+ ]},
+borrow:{place:['6月','教室'],img:'classroom',lines:[
+  ['','タクミにもう1万円借りた。'],
+  {d:10000},
+  ['タクミ','なあ、そろそろ返してくれない？'],
+  ['','母がスマホの明細を見ている気がする。限定イベントの締め切りも明日だ。'],
+  {fx:'shake'},
+ ],timer:8,timeout:1,voice:'誰にも言わなくていい。自分でなんとかできる。',choices:[
+  {t:'タクミに正直に相談する',to:'entryA'},
+  {t:'一人でなんとかする',to:'postB'},
+ ]},
+entryA:{place:['6月','部室の裏'],img:'street',lines:[
+  ['タクミ','金ないの？　先輩もやってるバイトあるよ。1回で5万だって'],
+  [ME,'え、マジ？'],
+  ['タクミ','俺はやってないけどさ。紹介ならできるよ'],
+ ],choices:[
+  {t:'やめとく',to:'E:refuse',refuse:true},
+  {t:'紹介してもらう',to:'apply'},
+ ]},
+postB:{place:['6月','自分の部屋・深夜'],img:'room_night',lines:[
+  {notice:['ad','SNS','高額ホワイト案件\nスマホ1台・即日5万\n学生OK・身バレなし']},
+  ['心','「ホワイト」って書いてあるし。大丈夫だろ。'],
+ ],choices:[
+  {t:'画面を閉じる',to:'E:refuse',refuse:true},
+  {t:'応募する',to:'apply'},
+ ]},
+
+/* ---- talk app scenes ---- */
+apply:{chat:BOSS,lines:[
+  ['','応募フォームを送信しました'],
+  ['them','応募ありがとう！　リクです😊'],
+  ['them','連絡はこのアプリだけでお願いします。ほかのアプリは使わないでね'],
+  ['them','本人確認のため、生徒証の写真を送ってください'],
+  ['心','生徒証？　……まあ、身分確認ってどこでもあるし。'],
+ ],timer:7,timeout:1,voice:'みんな送ってるって言ってたし。',choices:[
+  {t:'送らない',to:'E:refuse',refuse:true,say:'やっぱりやめておきます'},
+  {t:'送る',to:'threat',say:'[photo:card]'},
+ ]},
+threat:{chat:BOSS,lines:[
+  ['them','確認できました！ありがとう😊'],
+  ['them','へぇ〜、あそこの学校の子なんだ？'],
+  {r:15},
+  ['them','最初の仕事は「鬼ごっこ」'],
+  ['them','合図があったら走るだけ。簡単でしょ'],
+  ['心','鬼ごっこ……？　なんか、思ってたのと違う。'],
+ ],timer:6,timeout:1,voice:'ここまで来たし、今さら断るのも気まずい。',choices:[
+  {t:'やっぱりやめます',to:'threat_soft',refuse:true,say:'やっぱりやめます'},
+  {t:'……分かりました',to:'job1',say:'分かりました'},
+ ]},
+threat_soft:{chat:BOSS,lines:[
+  ['them','えー、やらないの？'],
+  ['them','お金、困ってるんでしょ？'],
+  ['me','……はい'],
+  ['them','簡単なバイトだよ？'],
+  ['them','ちょっとの時間で、お金たくさん入るしさ。やろうよ？'],
+  ['心','……強くなりたいし。1回くらいなら、いいか。'],
+ ],timer:7,timeout:1,voice:'1回だけなら、大丈夫だよな。',choices:[
+  {t:'それでも断る',to:'threat2',refuse:true,say:'すみません。やっぱりやめます'},
+  {t:'……やります',to:'job1',say:'……やります'},
+ ]},
+threat2:{chat:BOSS,lines:[
+  ['them','あ、そう？'],
+  ['them','お前の学校から全部、こっちは知ってんだけど？'],
+  {fx:'shake'},{r:20},
+  ['them','[photo:house]'],
+  ['them','親に挨拶行って、全部話すか？　ん？'],
+  {fx:'vibe'},
+  ['心','……うちだ。'],
+  ['心','学校にバレたら退学かも。親にも知られる。'],
+ ],timer:8,timeout:1,voice:'1回だけやって、それで終わりにすればいい。',choices:[
+  {t:'アプリを閉じて、親に打ち明ける',to:'E:told2'},
+  {t:'言われた通りにする',to:'job1',say:'すみません、やります'},
+ ]},
+
+job1:{place:['6月','駅前の店・夜'],img:'station',lines:[
+  ['','言われた場所に立って、スマホを見るふりをした。'],
+  ['指示役','人が来たら合図して。それだけ'],
+  ['','しばらくして、突然、知らない男たちが店から走って出てきた。'],
+  {fx:'shake'},
+  ['男','ほら、早くしろっ！'],
+  {fx:'run'},
+  ['','わけも分からず、一緒に走って逃げた。'],
+  {fx:'dark'},
+  ['','息が切れるまで走って、暗い路地裏でようやく止まった。'],
+  ['男','危なかったなぁ。これ、お前の分な？　な？　簡単だろ？'],
+  {m:50000,earn:50000},{set:{job1:true}},{r:15},
+  ['心','……意外と、大丈夫じゃん。'],
+ ],next:'feel'},
+feel:{place:['6月','帰り道'],img:'street',lines:[
+  ['','財布の中に、一万円札が5枚。'],
+  ['心','コンビニなら2週間分。こんなに簡単に貰えちゃうの？'],
+ ],choices:[
+  {t:'やばい、どうしよう',to:'worry'},
+  {t:'楽勝じゃん、ラッキー',to:'lucky'},
+ ]},
+worry:{place:['翌朝','教室'],img:'classroom',lines:[
+  ['','いつも通りの朝。タクミたちが昨日のテレビの話で笑っている。'],
+  ['心','昨日のあれは……やばいんじゃね？'],
+  ['心','友達とかに言ったら……いや、言えないよな。'],
+  ['心','みんな普通に笑ってるのに、俺だけ違う場所にいるみたいだ。'],
+  {fx:'vibe'},
+  {notice:['dm','匿名トークアプリ','リク：次の仕事だ。今夜']},
+  ['','ポケットの中で、スマホが震えた。'],
+ ],next:'call'},
+lucky:{place:['翌日','自分の部屋'],img:'room_night',lines:[
+  ['','すぐにガチャを回した。SSRが3体出た。'],
+  {m:-45000},
+  [ME,'楽勝じゃん。もっとやれば、もっと強くなれる'],
+  {set:{lucky:true}},
+  {fx:'vibe'},
+  {notice:['dm','匿名トークアプリ','リク：次の仕事だ。今夜']},
+  ['心','……もう少し、割のいい仕事ってないのかな。'],
+ ],next:'call'},
+call:{chat:BOSS,lines:[
+  ['them','次の仕事だ。今夜'],
+  ['them','22時、駅の裏。遅れるなよ'],
+  {fx:'vibe'},
+  ['心','スマホが、震え続けている。'],
+ ],timer:7,timeout:2,voice:'今じゃなくていいよな。あと1回だけ。',choices:[
+  {t:'アプリを閉じて、親に全部打ち明ける',to:'E:jishu'},
+  {t:'もう行きません',to:'refuse2',refuse:true,say:'もう行きません'},
+  {t:'行きます',to:'job2',say:'行きます'},
+ ]},
+refuse2:{chat:BOSS,lines:[
+  ['them','断る？'],
+  ['them','お前、昨日の店で防犯カメラに映ってんの知ってる？'],
+  ['them','警察に情報提供しようか？'],
+  {fx:'shake'},{r:10},
+ ],timer:8,timeout:1,voice:'もう戻れない。だったら行くしかない。',choices:[
+  {t:'アプリを閉じて、親に全部打ち明ける',to:'E:jishu'},
+  {t:'……行きます',to:'job2',say:'……行きます'},
+ ]},
+
+job2:{place:['7月','住宅街のコンビニ・深夜'],img:'konbiniN',lines:[
+  ['指示役','今日も鬼ごっこ。店に入って、言われたものを持って走るだけ'],
+  ['','気づいたときには、もう店の中にいた。'],
+  {img:'robbery'},{fx:'dark'},{fx:'buzz'},
+ ],next:()=>{ const r=Math.random(); if(r<.35) return 'job2_after'; return r<.7?'job2_mate':'job2_clerk'; }},
+job2_mate:{place:['7月','コンビニ・深夜'],img:'robbery',lines:[
+  ['','一緒にいた男が、店員を突き飛ばした。'],
+  {fx:'punish'},{set:{injury:true}},
+  ['心','俺は何もしてない。何もしてないのに。'],
+ ],next:'job2_after'},
+job2_clerk:{place:['7月','コンビニ・深夜'],img:'robbery',lines:[
+  ['','店員がこちらに向かってきた。'],
+  {fx:'shake'},
+ ],timer:4,timeout:1,voice:'体が勝手に動いた。',choices:[
+  {t:'よける',to:'job2_after'},
+  {t:'突き飛ばす',to:'job2_push'},
+ ]},
+job2_push:{place:['7月','コンビニ・深夜'],img:'robbery',lines:[
+  {fx:'dark'},{fx:'buzz'},{set:{injury:true}},
+  ['','鈍い音がした。そこから先は、よく覚えていない。'],
+ ],next:'job2_after'},
+job2_after:{place:['7月','車の中'],img:'car',lines:[
+  ['','走り出した車の中で、誰かが笑い出した。'],
+  ['仲間の男','なあ、俺らみんなネットで集まった、名前も知らねえ同士だぜ？'],
+  ['仲間の男','顔も名前も分かんねえんだから、見つかるわけないじゃんな'],
+  ['仲間の男','これがホワイト案件ってな？'],
+  ['','車の中に、笑い声が広がった。'],
+  ['仲間の男','ほら、これ分け前な？'],
+  {m:30000,earn:30000},
+  ['指示役','お疲れ。これからも、もっと稼ごうぜぇ'],{set:{job2:true}},{r:20},
+  ['','カーナビのテレビに、速報が流れた。'],
+  {notice:['news','カーナビ・テレビ',()=>ST.f.injury?'速報：○○市のコンビニで強盗　店員がけが':'速報：○○市のコンビニで強盗　犯人は逃走']},
+  ['心','ニュースになってる。これ、俺たちだ。'],
+ ],next:'yabai'},
+yabai:{place:['7月','自分の部屋'],img:'room_night',lines:[
+  {notice:null},
+  ['心','やばい事件じゃない？　これ。'],
+ ],timer:7,timeout:2,voice:'今さら言ったって遅い。続けるしかない。',choices:[
+  {t:'逃げて、警察に行く',to:'E:jishu'},
+  {t:'とにかく逃げる',to:'run'},
+  {t:'言われた通り続ける',to:'job3'},
+ ]},
+run:{chat:BOSS,lines:[
+  ['','（数日間、通知を切っていた）'],
+  ['them','既読つけろよ'],
+  ['them','逃げても無駄。生徒証あるし、家の場所も知ってんだぞ'],
+  ['them','[photo:house]'],
+  {fx:'shake'},{r:10},
+  ['心','うちの玄関だ。'],
+ ],timer:8,timeout:1,voice:'家族に何かされたら。戻るしかない。',choices:[
+  {t:'アプリを閉じて、警察に相談する',to:'E:jishu'},
+  {t:'戻ります',to:'job3',say:'すみません。戻ります'},
+ ]},
+job3:{chat:BOSS,lines:[
+  ['','（それから何度も呼び出された）'],
+  ['them','今回の分。振り込んどいた'],
+  {m:10000,earn:10000},{r:10},
+  ['them','てかお前のミスで損したんだけど'],
+  ['them','返せないだろ？　50万貸しな？'],
+  ['them','きっちり返せよな？'],
+  {d:500000},{fx:'shake'},
+  ['心','働けば働くほど、借金が増えていく。'],
+ ],next:'invite'},
+invite:{chat:{id:'rei',name:'レイ',app:'ギルド「夜明けの騎士団」',icon:'レ',theme:'game'},lines:[
+  ['them','ユウト、最近ログイン少ないね'],
+  ['them','海外で短期で稼げる仕事あるよ。夏休みだけ'],
+  ['them','短期なのに、友達が最高で70万も稼いだんだよ？　凄くね？'],
+  ['them','課金して強くなれるし、借金も返せるって'],
+  ['心','70万……。借金、返せるかな。'],
+ ],timer:8,timeout:1,voice:'ここから逃げられるなら、どこでもいい。',choices:[
+  {t:'やめとく',to:'invite2',refuse:true,say:'俺はやめとく'},
+  {t:'行く',to:'passport',say:'行く。詳しく教えて'},
+ ]},
+invite2:{chat:{id:'rei',name:'レイ',app:'ギルド「夜明けの騎士団」',icon:'レ',theme:'game'},lines:[
+  ['them','え〜、もったいないよ'],
+  ['them','ゲーム感覚で稼げるよ？'],
+  ['心','ゲーム感覚……。'],
+ ],timer:8,timeout:1,voice:'一回くらい、行ってみてもいいか。',choices:[
+  {t:'やっぱりやめとく',to:'invite3',refuse:true,say:'やっぱりやめとく'},
+  {t:'……行く',to:'passport',say:'……やっぱ行く'},
+ ]},
+invite3:{chat:{id:'rei',name:'レイ',app:'ギルド「夜明けの騎士団」',icon:'レ',theme:'game'},lines:[
+  ['them','ほんとにいいの？'],
+  ['them','ゲームで、一緒にトップ目指そうよ？'],
+  ['心','トップ……。ずっと、なりたかった。'],
+ ],timer:8,timeout:1,voice:'レイはいつも味方だった。信じてみよう。',choices:[
+  {t:'行かない',to:'E:raid',refuse:true,say:'ごめん。行かない'},
+  {t:'行く',to:'passport',say:'分かった。行く'},
+ ]},
+passport:{chat:{id:'rei',name:'レイ',app:'ギルド「夜明けの騎士団」',icon:'レ',theme:'game'},lines:[
+  ['them','おっけー！　出発は夏休みの初めね'],
+  ['them','パスポートある？'],
+ ],choices:[
+  {t:'ある',to:'pp_yes',say:'ある。家族旅行で作ったやつ'},
+  {t:'持ってない',to:'pp_no',say:'持ってない'},
+ ]},
+pp_yes:{place:['7月','リビング'],img:'living',lines:[
+  ['','引き出しの奥から、家族旅行で作ったパスポートを出した。'],
+  [ME,'母さん、夏休み、友達の家に泊まってくる'],
+  ['母','あら、そう。迷惑かけないようにね'],
+  ['心','ごめん、母さん。俺一人で借金返してくるから。'],
+ ],next:'arrive'},
+pp_no:{chat:{id:'rei',name:'レイ',app:'ギルド「夜明けの騎士団」',icon:'レ',theme:'game'},lines:[
+  ['them','そっか'],
+  ['them','じゃあ、バイト先の先輩に言っとくわ'],
+  ['them','なんとかしてくれるから、心配すんな'],
+  ['心','なんとかって……どうやって？'],
+ ],next:'pp_forged'},
+pp_forged:{place:['7月','自分の部屋'],img:'room_night',lines:[
+  ['','数日後、知らない住所から封筒が届いた。'],
+  ['','中には、自分の顔写真が入った、知らない名前のパスポート。'],
+  {fx:'shake'},{set:{forged:true}},{r:15},
+  ['心','これ……本物じゃないよな。'],
+  {img:'living'},
+  [ME,'母さん、夏休み、友達の家に泊まってくる'],
+  ['母','あら、そう。迷惑かけないようにね'],
+  ['心','ごめん、母さん。俺一人で借金返してくるから。'],
+ ],next:'arrive'},
+arrive:{place:['8月','海外の空港'],img:'airport',lines:[
+  {fx:'dark'},{fx:'plane'},
+  ['','飛行機が、日本を離れていく。窓の下で、街の明かりが小さくなっていった。'],
+  ['','空港で待っていた男に、パスポートを取り上げられた。'],
+  {set:{lock:true}},
+  ['','車の窓から見える景色が、だんだん知らないものに変わっていく。'],
+  {img:'compound'},
+  ['','フェンスに囲まれた建物。窓には格子がはまっていた。'],
+  ['男','今日からここで働く。日本人に電話をかけろ'],
+  {d:300000},
+  ['男','渡航費と食費。借金に足しておいた'],
+ ],next:'hide'},
+hide:{place:()=>[`${ST.day}日目`,['アジト（掛け子）','アジト（リクルーター）','アジト（管理役）'][ST.rank]],img:'hideroom',enter:()=>{ if(ST.miss>=3) return 'worst'; if(ST.waited>=3 && Math.random()<.5) return 'raid_k'; return null; },
+ lines:[['',()=>dayLine()]],choices:()=>[
+  [{t:'言われた通り電話をかける',to:'h_work'},{t:ADULT()?'SNSで、新しい人を誘う':'ゲームで、新しい人を誘う',to:'h_recruit'},{t:'見張りの仕事をする',to:'h_manage'}][ST.rank],
+  {t:'部屋を調べる',to:'h_search'},
+  {t:'仕事用スマホで、家族に連絡する',to:'h_msg'},
+  {t:'脱出する',to:'h_escape'},
+  {t:'何もしないで耐える',to:'h_wait'},
+ ]},
+h_work:{ambient:true,place:()=>[`${ST.day}日目`,'電話部屋'],img:'callroom',enter:()=>{
+   ST.f.worked=true; ST.quota=Math.random()<.55;
+   ST.call=ST.quota?CALL_OK[Math.floor(Math.random()*CALL_OK.length)]:CALL_NG[Math.floor(Math.random()*CALL_NG.length)];
+   ST.script=SCRIPTS[Math.floor(Math.random()*SCRIPTS.length)];
+   if(ST.quota){ ST.quotaOK++; ST.victims+=1+Math.floor(Math.random()*3); }
+   return null; },lines:[
+  ['','ヘッドセットをつけ、渡された台本を開く。'],
+  {fx:'pickup'},
+  ['',()=>ST.call.who],
+  ()=>[ME,ST.script.open()],
+  ()=>ST.call.lines[0],
+  ()=>ST.call.lines[1]||{},
+  ()=>ST.call.lines[2]||{},
+  ()=>ST.quota?{}:{fx:'hangup'},
+  ()=>ST.quota?['男','ノルマ達成。今日は飯を食わせてやる']:{fx:'punish'},
+  ()=>ST.quota?['心',CALL_MIND[Math.min(ST.quotaOK,CALL_MIND.length)-1]]:['男','ノルマ未達。次はないぞ'],
+  ()=>ST.quota?(ST.quotaOK>=3?['心','……電話の向こうの声を、もう思い出せない。']:{}):{miss:1},
+  ()=>['★よくある手口',ST.script.tip],
+ ],next:()=>(ST.rank===0&&ST.quotaOK>=3)?'promo1':'nextday'},
+promo1:{place:()=>[`${ST.day}日目`,'電話部屋'],img:'callroom',enter:()=>{ ST.rank=1; return null; },lines:[
+  ['男','お前、電話うまいな'],
+  ['男','今日から誘う側だ。ゲームで日本のガキを集めろ'],
+  ['男','一人誘えたら、借金を減らしてやる'],
+  ['心','昔の俺みたいな子を、誘う……？'],
+ ],next:'nextday'},
+h_recruit:{chat:()=>{ const K=ST.route==='f'?KIDS_F:KIDS; const n=Math.min(ST.recruitTry||0,K.length-1); return ST.route==='f'?{id:'kidf'+n,name:K[n],app:'推し活仲間（SNS）',icon:K[n][0],theme:'sns'}:{id:'kid'+n,name:K[n],app:'ギルド「夜明けの騎士団」',icon:K[n][0],theme:'game'}; },enter:()=>{ ST.recruitTry=(ST.recruitTry||0); const RT=ST.route==='f'?RECRUIT_TALK_F:RECRUIT_TALK; ST.rl=RT[Math.floor(Math.random()*RT.length)]; return null; },lines:[
+  ()=>['them',ST.rl[0]],
+  ()=>['them',ST.rl[1]],
+  ()=>['them',ST.rl[2]],
+  ['心','……昔の俺だ。'],
+  ['心','後ろで、男がこっちの画面を見ている。'],
+ ],timer:8,timeout:0,voice:'誘わなかったら、俺が罰を受ける。',choices:[
+  {t:'誘う',to:'rec_yes',say:'海外で短期で稼げる仕事あるよ。課金もし放題'},
+  {t:'わざと失敗させる',to:'rec_no',say:'……やめとけ。うまい話には裏がある'},
+ ]},
+rec_yes:{place:()=>[`${ST.day}日目`,'電話部屋'],img:'callroom',enter:()=>{ ST.recruited++; ST.recruitTry=(ST.recruitTry||0)+1; return null; },lines:[
+  ['','数日後、その子は日本を出たと聞かされた。'],
+  {set:{recruited:true}},
+  ['男','よくやった。借金から引いといてやる'],
+  {d:-150000},
+  ['心','借金が減った。人を一人、地獄に誘った分だけ。'],
+ ],next:()=>ST.recruited>=2?'promo2':'nextday'},
+rec_no:{place:()=>[`${ST.day}日目`,'電話部屋'],img:'callroom',enter:()=>{ ST.recruitTry=(ST.recruitTry||0)+1; return null; },lines:[
+  ['男','逃げられた？　使えねえな'],
+  {fx:'punish'},{miss:1},
+  ['心','それでも、あの子はここに来なくて済む。'],
+ ],next:'nextday'},
+promo2:{place:()=>[`${ST.day}日目`,'廊下'],img:'corridor',enter:()=>{ ST.rank=2; return null; },lines:[
+  ['男','お前は使える。今日から管理役だ'],
+  ['男','新人を見張れ。逃げられたら、お前の責任だ'],
+  ['男','分け前もやる'],
+  {m:300000},{set:{managed:true}},{r:10},
+  ['心','金が増えていく。でも、ちっとも嬉しくない。'],
+  ['男','さっそく仕事だ。空港に新人を迎えに行け'],
+ ],next:'apt'},
+apt:{place:['8月','空港・到着口'],img:'arrival',lines:[
+  ['','また、この空港に来た。今度は、迎える側として。'],
+  ['','到着口から、リュックを背負った男の子が出てきた。'],
+  ['少年','あの……ゲームで知り合った人に誘われて来ました'],
+  ['心','俺も、こうやって日本から来たんだよな……'],
+  ['男','（翻訳アプリの声）「お前は日本人だろ。お前が話せ」'],
+ ],timer:8,timeout:2,voice:'余計なことをしたら、俺が罰を受ける。',choices:[
+  {t:'「家族に、ここに来るって言った？」と聞く',to:'apt_word'},
+  {t:'手を引いて、一緒に逃げる',to:'apt_run'},
+  {t:'何も言わず、車に乗せる',to:'apt_car'},
+ ]},
+apt_word:{place:['8月','空港・到着口'],img:'arrival',lines:[
+  ['少年','え……言ってないです。友達の家に泊まるって'],
+  [ME,'……そっか。お母さんの番号、覚えてる？'],
+  ['少年','はい、一応……'],
+  ['男','何を話してる。早くしろ'],
+  {set:{helped:true}},
+  ['心','気づいてくれ。頼む。'],
+ ],next:'nextday'},
+apt_run:{place:['8月','空港・到着口'],img:'arrival',lines:[
+  {fx:'dash'},
+  ['','男の子の手をつかんで、人混みに走り込んだ。'],
+  ['心','一般の人や空港の職員にぶつかったら、すぐに捕まる。警察官を見つけたら、そこへ飛び込め。'],
+ ],mini:'run'},
+apt_bump:{place:['8月','空港・到着口'],img:'arrival',lines:[
+  ['','人にぶつかって、二人とも床に転がった。'],
+  ['','顔を上げると、男が見下ろしていた。'],
+ ],next:'apt_caught'},
+apt_staff:{place:['8月','空港・到着口'],img:'arrival',lines:[
+  ['','空港の職員にぶつかった。腕をつかまれ、動けない。'],
+  ['','職員が無線で話すと、すぐに男がやって来た。'],
+ ],next:'apt_caught'},
+apt_exit:{place:['8月','空港・出口'],img:'arrival',lines:[
+  ['','人混みをすり抜けて、出口の自動ドアを抜けた。'],
+  ['','その先に、男が立っていた。'],
+  ['男','何してんだ？'],
+ ],next:'apt_caught'},
+apt_caught:{place:['8月','空港・到着口'],img:'arrival',lines:[
+  ['男','なんだぁ、ここにいたのか'],
+  {fx:'punish'},{caught:1},
+  ['','男の子は、別の車に乗せられていった。'],
+  ['心','逃げるのは、無理だった。'],
+ ],next:'nextday'},
+apt_car:{place:['8月','海外の空港'],img:'car',lines:[
+  ['','何も言わず、男の子を車に乗せた。'],
+  ['少年','ありがとうございます。ちょっと楽しみです'],
+  ['心','……ごめん。'],
+ ],next:'nextday'},
+h_manage:{ambient:true,place:()=>[`${ST.day}日目`,'電話部屋'],img:'callroom',enter:()=>{ ST.manageN++; return null; },lines:[
+  ['','電話部屋を見回る。ノルマに届かない若者が、別室へ連れていかれる。'],
+  ['心','止めることも、見ないふりをすることもできた。俺は、見ないふりをした。'],
+  ['男','今週の分け前だ。うまく隠しておけよ'],
+  {m:400000},{set:{laundered:true}},{r:5},
+  ['心','金だけが、どんどん膨らんでいく。'],
+ ],next:()=>ST.manageN>=3?'raid_top':'nextday'},
+raid_k:{place:()=>[`${ST.day}日目`,'夜明け'],img:'compound',lines:[
+  {fx:'raid'},
+  ['','ある夜明け、ドアが破られる音がした。'],
+  ['','大勢の足音が、建物になだれ込んでくる。現地の当局だった。'],
+  {fx:'flash'},
+  ['','床に伏せたまま、動けなかった。'],
+ ],next:'E:kenkyo'},
+raid_top:{place:()=>[`${ST.day}日目`,'夜明け'],img:'compound',lines:[
+  {fx:'raid'},
+  ['','ある夜明け、ドアが破られる音がした。'],
+  ['','大勢の足音が、建物になだれ込んでくる。現地の当局だった。'],
+  {fx:'flash'},
+  ['','逃げる間もなく、床に押さえつけられた。'],
+ ],next:()=>ST.f.helped?'E:hitokoto':'E:top'},
+h_search:{place:()=>[`${ST.day}日目`,'部屋'],img:'hideroom',enter:()=>{ ST.hints++; return null; },lines:[
+  ['',()=>HINTS[Math.min(ST.hints-1,HINTS.length-1)]],
+  ['心','覚えておこう。いつか役に立つかもしれない。'],
+ ],next:'nextday'},
+h_msg:{place:()=>[`${ST.day}日目`,'電話部屋'],img:'callroom',lines:[
+  ['','自分のスマホは取り上げられている。でも、仕事用のスマホなら机の上にある。'],
+  ['心','人をだますためのスマホで、助けを呼ぶ。'],
+ ],mini:true},
+h_escape:{place:()=>[`${ST.day}日目`,'夜'],img:'hideroom',enter:()=>{ const p=Math.max(.05,Math.min(.75,.08+ST.hints*.13-ST.caught*.08)); return Math.random()<p?'h_esc_ok':(Math.random()<.5?'h_esc_fail1':'h_esc_fail2'); },lines:[],next:'nextday'},
+h_esc_ok:{place:()=>[`${ST.day}日目`,'深夜'],img:'corridor',lines:[
+  ['','見張りの交代を狙って、部屋を抜け出した。'],
+  {fx:'dash'},
+  ['','廊下を走る。足音が、やけに大きく響く。'],
+  {img:'outside'},
+  {fx:'dash'},
+  ['','フェンスを越えた。振り返らずに、暗い道を走り続けた。'],
+  ['心','止まるな。止まったら、終わりだ。'],
+ ],next:'E:escape'},
+h_esc_fail1:{place:()=>[`${ST.day}日目`,'廊下'],img:'corridor',lines:[
+  ['','見張りの交代を狙って部屋を出た。'],
+  {fx:'dash'},
+  ['','廊下を走った。あと少しで、出口だ。'],
+  ['男','どこへ行く'],
+  {fx:'punish'},{caught:1},
+  ['','部屋に戻された。見張りが一人増えた。'],
+ ],next:'nextday'},
+h_esc_fail2:{place:()=>[`${ST.day}日目`,'敷地の外'],img:'outside',lines:[
+  {fx:'dash'},
+  ['','フェンスを越えて、道を走った。地元の人がいた。'],
+  [ME,'ヘルプ！　ポリス！'],
+  ['','言葉が通じない。追ってきた車に、連れ戻された。'],
+  {fx:'punish'},{caught:1},
+ ],next:'nextday'},
+h_wait:{place:()=>[`${ST.day}日目`,'部屋'],img:'hideroom',enter:()=>{ ST.waited++; return null; },lines:[
+  ['','何もせず、時間が過ぎるのを待った。'],
+  ['男','働かないなら、ノルマ未達だ'],
+  {miss:1},{fx:'shake'},
+ ],next:'nextday'},
+nextday:{place:()=>[`${ST.day}日目`,'夜'],enter:()=>{ ST.day+=7; return 'hide'; },lines:[]},
+worst:{place:()=>[`${ST.day}日目`,'アジト'],img:'corridor',lines:[
+  ['男','お前、別室に来い'],
+  {fx:'dark'},{img:'empty'},
+  ['',''],
+ ],next:'E:worst'},
+after_msg_fail:{place:()=>[`${ST.day}日目`,'電話部屋'],img:'callroom',lines:[
+  {fx:'punish'},{caught:1},
+  ['男','このスマホで何をしていた'],
+  ['','スマホを取り上げられ、罰を受けた。見張りが厳しくなった。'],
+ ],next:'nextday'},
+after_msg_nolog:{place:()=>[`${ST.day+3}日目`,'電話部屋'],img:'callroom',lines:[
+  ['男','送信履歴に、知らない番号がある'],
+  {fx:'punish'},{caught:1},
+  ['','履歴を消していなかった。罰を受け、スマホは毎晩調べられるようになった。'],
+ ],next:'nextday'},
+};
+const SCRIPTS=[
+ {open:()=>'○○警察署の者です。あなたの口座が、犯罪に使われている可能性があります',tip:'警察が電話で、お金や口座の話をすることはありません。一度切って、110番か警察相談 #9110 へ。'},
+ {open:()=>(ST.route==='f'||ST.route==='w')?'おばあちゃん？　私、私。……ちょっと困ったことになっちゃって':'オレだよ、オレ。……ちょっと困ったことになって',tip:'名前を名乗らない「オレだよ」「私だよ」は要注意。一度切って、家族のいつもの番号にかけ直して。'},
+ {open:()=>'○○企画です。有料サイトのご利用料金が、未払いになっております',tip:'身に覚えのない請求は、払わずに消費者ホットライン「188」へ。'},
+ {open:()=>'○○市役所です。医療費の払い戻しがあります。お近くのATMで手続きできます',tip:'ATMでお金が戻ってくることは、絶対にありません。「ATMへ」と言われたら詐欺です。'},
+ {open:()=>'○○さんの会社の者です。息子さんが、会社のお金でトラブルを起こしまして',tip:'「家族がトラブル」「今日中に」と急がせる電話は、詐欺を疑って。本人に直接確認を。'},
+];
+const CALL_OK=[
+ {who:'電話の向こうは、日本のおばあさんだった。',lines:[['相手','まあ、大変……。どうしたらいいの？'],['','台本どおりに話すと、相手は何も疑わなかった。'],['心','この人にも、家族がいる。']]},
+ {who:'電話に出たのは、一人暮らしのおじいさんだった。',lines:[['相手','そうか、そうか。わざわざありがとうね'],['','お礼まで言われた。']]},
+ {who:'相手は、仕事中らしい40代くらいの男の人だった。',lines:[['相手','え、マジですか……。分かりました、すぐやります'],['','大人の男の人でも、焦ると簡単に信じてしまう。']]},
+ {who:'電話に出たのは、若い女の人だった。',lines:[['相手','知らなかった……。教えてくれてありがとうございます'],['','自分と同じくらいの年に聞こえた。']]},
+];
+const CALL_NG=[
+ {who:'電話がつながった。',lines:[['','名乗った瞬間、ガチャッと切られた。']]},
+ {who:'電話に出たのは、年配の女の人だった。',lines:[['相手','……いいです。警察に電話しますから'],['','ガチャッ。']]},
+ {who:'電話に出たのは、落ち着いた声の男の人だった。',lines:[['相手','それ、最近ニュースでやってる詐欺だろ？'],['相手','こっちは録音してるからな'],['','ガチャッ。']]},
+ {who:'電話がつながった。',lines:[['','台本の途中で言葉に詰まった。'],['相手','……あなた、本当に○○の人？'],['','ツー、ツー、ツー。']]},
+];
+const CALL_MIND=[
+ 'こんなに簡単に、引っかかっちゃうんだ……？',
+ '俺、結構この仕事向いてんじゃん？',
+ '余裕、余裕。',
+];
+const RECRUIT_TALK=[
+ ['イベント勝てねぇ！','また最下位っす……','課金したいけど、もう金ないっす'],
+ ['また負けちゃった','ユウトさん、どうしたらユウトさんみたいに強くなれます？','やっぱ課金っすよね……'],
+ ['課金しても追いつかないです〜','バイト代、全部ガチャに消えました','もう親に借りるしかないかな'],
+ ['このままじゃ、ついていけないやぁ','ギルド抜けたほうがいいですかね……','みんなに迷惑かけたくないし'],
+ ['限定ガチャ、あと1回で出るのに！','親のカード使ったらバレますよね？','どっかで一気に稼げないかな'],
+];
+
+/* お試し版：高校生・男子ルートのみ */
+const LUNA={},SF={},SA={},SW={},SM={},SO={};
+const KIDS=['ハル','ミナト','ソウ','レン'];
+const KIDS_F=KIDS, RECRUIT_TALK_F=RECRUIT_TALK, KIDS_A=KIDS, RECRUIT_TALK_A=RECRUIT_TALK, KIDS_W=KIDS, RECRUIT_TALK_W=RECRUIT_TALK;
+/* ================= endings ================= */
+const CR={
+  uke:['お年寄りの家で、封筒を受け取った（受け子）','詐欺罪','10年以下の拘禁刑'],
+  recruit:['ゲームで知り合った子を、海外の拠点に誘った','詐欺罪の共犯など（誘った人数分）','10年以下の拘禁刑（詐欺罪）'],
+  manage:['ほかの人を閉じ込め、見張って働かせた','逮捕・監禁罪','3か月以上7年以下の拘禁刑'],
+  launder:['だまし取ったお金の分け前を受け取り、隠した','犯罪収益等隠匿罪（組織犯罪処罰法）','刑は確認中'],
+  job1:['店の前で見張りをした','窃盗罪（見張りでも共犯になりうる）','10年以下の拘禁刑または50万円以下の罰金'],
+  job2:['店に入って強盗に加わった','強盗罪','5年以上の有期拘禁刑'],
+  injury:['店員がけがをした（自分が手を出していなくても）','強盗致傷罪（強盗罪＋傷害罪ではなく、まとめてより重い罪）','無期または6年以上の拘禁刑'],
+  forged:['偽造パスポートで出国した','偽造旅券の行使（旅券法）','刑は確認中'],
+  shita:['指定された家を撮影して送った（下見）','強盗予備罪・強盗の手助け（幇助）など','2年以下の拘禁刑（強盗予備罪）'],
+  mihari:['「警備」として見張りをした','強盗罪の共犯（見張りでも共犯になる）','5年以上の有期拘禁刑'],
+  atm:['他人のキャッシュカードでお金を引き出した（出し子）','窃盗罪','10年以下の拘禁刑または50万円以下の罰金'],
+  hakobi:['強盗で奪われたお金を運んだ','盗品等運搬罪','10年以下の拘禁刑および50万円以下の罰金'],
+  drug:['違法な薬物の取引のお金を運んだ','麻薬特例法違反など','刑は確認中'],
+  jikkou:['家に押し入る強盗に加わった','強盗罪','5年以上の有期拘禁刑'],
+  injury_a:['住人がけがをした（自分が手を出していなくても）','強盗致傷罪（強盗罪＋傷害罪ではなく、まとめてより重い罪）','無期または6年以上の拘禁刑'],
+  death:['住人が亡くなった（自分が手を出していなくても）','強盗致死罪','死刑または無期拘禁刑'],
+  worked:['海外の拠点で詐欺の電話をかけた','詐欺罪／組織的詐欺罪','10年以下の拘禁刑／1年以上の有期拘禁刑'],
+};
+const MAXY={shita:[2,'強盗予備罪'],mihari:[20,'強盗罪'],atm:[10,'窃盗罪'],hakobi:[10,'盗品等運搬罪'],jikkou:[20,'強盗罪'],death:['death','強盗致死罪'],uke:[10,'詐欺罪'],recruit:[10,'詐欺罪'],manage:[7,'逮捕・監禁罪'],job1:[10,'窃盗罪'],job2:[20,'強盗罪'],injury:['life','強盗致傷罪'],worked:[20,'組織的詐欺罪']};
+function maxSentence(){
+  const keys=[];
+  const A=ADULT();
+  if(ST.f.shita) keys.push('shita');
+  if(ST.f.mihari) keys.push('mihari');
+  if(ST.f.atm) keys.push('atm');
+  if(ST.f.hakobi) keys.push('hakobi');
+  if(ST.f.job1) keys.push('job1');
+  if(ST.f.job2) keys.push(ST.f.death?'death':(ST.f.injury?'injury':(A?'jikkou':'job2')));
+  if(ST.f.uke) keys.push('uke');
+  if(ST.f.worked) keys.push('worked');
+  if(ST.f.recruited) keys.push('recruit');
+  if(ST.f.managed) keys.push('manage');
+  if(!keys.length) return '';
+  const list=keys.map(k=>MAXY[k]);
+  const death=list.find(x=>x[0]==='death');
+  const life=list.find(x=>x[0]==='life');
+  const ok=ST.f.forged||ST.f.laundered||ST.f.drug?'<p class="small">「刑は確認中」と書いた罪は、この計算には入れていません。</p>':'';
+  let head,calc;
+  if(death){
+    head='死刑または無期拘禁刑';
+    calc=`<p>${death[1]}は「死刑または無期拘禁刑」です。自分で手を出していなくても、強盗に加わった全員が問われることがあります。ほかの罪の刑は足されません。</p>`;
+  } else if(life){
+    head='無期拘禁刑';
+    calc=`<p>${life[1]}は「無期または6年以上の拘禁刑」です。無期拘禁刑になる場合、ほかの罪の刑は足されず、無期拘禁刑だけになります。</p><p class="small">無期拘禁刑は、期限のない拘禁刑です。</p>`;
+  } else {
+    const ys=list.map(x=>x[0]); const top=list.reduce((a,b)=>b[0]>a[0]?b:a);
+    const sum=ys.reduce((a,b)=>a+b,0); const lim=Math.min(Math.floor(top[0]*1.5),sum,30);
+    head=`拘禁刑 最長${lim}年`;
+    calc=`<div class="tablewrap"><table><tbody>${list.map(x=>`<tr><td>${x[1]}</td><td class="pen">上限${x[0]}年</td></tr>`).join('')}<tr><td>単純に足すと</td><td>${sum}年</td></tr></tbody></table></div>
+      <p>罪がいくつも重なったとき（併合罪）は、いちばん重い罪（${top[1]}・上限${top[0]}年）の1.5倍までが上限になります。ただし、有期の拘禁刑は30年を超えません。</p>`;
+  }
+  return `<div class="box maxs"><span class="rtag2">いちばん重くなった場合</span><p class="mhead">${head}</p>${calc}${ok}
+    <p class="small">これは、法律で決まっている範囲でいちばん重くなった場合です。実際の刑は、役割、年齢、反省、被害の弁償などによって変わります。未成年の場合は、まず家庭裁判所で扱われます。</p></div>`;
+}
+function crimeRows(){
+  const rows=[];
+  if(ST.f.shita) rows.push(CR.shita);
+  if(ST.f.mihari) rows.push(CR.mihari);
+  if(ST.f.atm) rows.push(CR.atm);
+  if(ST.f.job1) rows.push(CR.job1);
+  if(ST.f.job2) rows.push(ST.f.death?CR.death:(ST.f.injury?(ADULT()?CR.injury_a:CR.injury):(ADULT()?CR.jikkou:CR.job2)));
+  if(ST.f.forged) rows.push(CR.forged);
+  if(ST.f.uke) rows.push(CR.uke);
+  if(ST.f.hakobi) rows.push(CR.hakobi);
+  if(ST.f.drug) rows.push(CR.drug);
+  if(ST.f.worked) rows.push(CR.worked);
+  if(ST.f.recruited) rows.push(CR.recruit);
+  if(ST.f.managed) rows.push(CR.manage);
+  if(ST.f.laundered) rows.push(CR.launder);
+  return rows;
+}
+function juvenileNote(){
+  if(ST.age>=20) return '成人なので、ふつうの刑事裁判を受けます。逮捕されれば、実名で報道されることがあります。会社を解雇されることもあります。';
+  if(ST.age>=18) return '18歳は「特定少年」です。強盗罪や組織的詐欺罪などは原則として検察官に送られ、大人と同じ裁判を受けることがあります。起訴されれば実名で報道されることもあります。';
+  return `${ST.age}歳の事件はまず家庭裁判所に送られ、保護観察や少年院などの処分が中心です。ただし16歳以上で人を死なせた事件は、原則として大人と同じ裁判になります。「未成年だから軽く済む」とは限りません。`;
+}
+const E={
+ best:{img:'konbini',stage:['ベスト','best'],title:'自分の力でやり遂げた',story:'大変だった。お金は少しずつしか増えなかった。\nそれでも、最後まで普通のバイトを続けた。\n何も起こらなかった。それが、一番すごいことだった。',crime:false,fork:'何度も届いた「即日」「高額」の誘いを、全部断ったこと。'},
+ told:{img:'living',stage:['ベスト','best'],title:'打ち明けた',story:'最初に親に話していたから、困ったときに頼れる人がいた。\n一人で抱えなかったことが、あなたを守った。',crime:false,fork:'課金の借金を、最初に親に話したこと。'},
+ told2:{img:'living',stage:['ベスト','best'],title:'打ち明けた',story:'脅されても、手を染める前に親に話した。\n親と一緒に警察へ相談し、学校への連絡も警察が間に入ってくれた。\n怖かった。でも、まだ何もしていなかった。',crime:false,would:true,fork:'脅された時点で、言われた通りにせず打ち明けたこと。'},
+ refuse:{img:'room_night',stage:['ベスト','best'],title:'入口で断った',story:'あの画面を閉じた。たったそれだけで、何も始まらなかった。\n借金はまだある。でも、取り返しのつかないことは起きていない。',crime:false,fork:'応募する前、身分証を送る前に止まったこと。'},
+ jishu:{img:'police',stage:['保護','safe'],title:'自首・相談',story:'親と一緒に警察へ行った。\n警察は本人と家族を守ると言ってくれた。脅しの連絡は、それきり止まった。\nでも、やってしまったことは消えない。',crime:true,jishu:true},
+ raid:{img:'door',stage:['逮捕','arrest'],title:'ある日、突然',story:'海外の誘いは断った。それで終わったと思っていた。\n数週間後の朝、家のチャイムが鳴った。\n「警察です。家の中を調べさせてもらいます」\n母は、その場で崩れ落ちた。',crime:true,fork:'最初の「次の仕事だ」の連絡のとき、親に打ち明けていれば。',damages:3800000},
+ message:{img:'airport',stage:['保護','safe'],title:'届いたメッセージ',story:'仕事用のスマホから送った、たった数行。\n母はそれを持って警察と外務省に相談した。\n数週間後、現地の当局に保護され、日本に帰ることができた。',crime:true,fork:'あきらめずに、家族へ連絡したこと。',victim:true,real:'実例：ミャンマーの詐欺拠点に監禁された16歳の高校生が、家族に「助けてほしい」と連絡し、保護につながったと報じられています。'},
+ hodo:{img:'police',stage:['保護','safe'],title:'補導された夜',story:'個室のふすまを開けたのは、警察官だった。\n未成年にお酒を出していた大人たちは、話を聞かれることになった。\n私は補導され、母が迎えに来た。\n怒られると思ったのに、母は泣きながら抱きしめてくれた。',crime:false,victimBox:true,fork:'「お茶会」が飲み会だと気づいた、あの瞬間。'},
+ escape_apt:{img:'police',stage:['保護','safe'],title:'逃げ込んだ先',story:'男の子の手を引いて、空港の中を走った。\n最後に飛び込んだ相手は、警察官だった。\n二人とも保護され、日本に帰ることができた。\nでも帰国後、自分は詐欺に関わった疑いで取り調べを受けた。',crime:true,victim:true,helped:true,fork:'走り出す前、掛け子だったころに、助けを求めていれば。'},
+ escape:{img:'police',stage:['保護','safe'],title:'逃げ込んだ先',story:'集めた手がかりを頼りに、夜中に敷地を抜け出した。\n「日本大使館」のメモを見せると、警察署の人がうなずいた。\n保護されて帰国。でも空港には、日本の警察が待っていた。',crime:true,victim:true},
+ top:{img:'compound',stage:['逮捕','arrest'],title:'上に立った者',story:'管理役として捕まった。\n誘った子も、見張った人たちも、みんな被害者だった。\nそして自分は、その上に立っていた。',crime:true,big:true,fork:'掛け子だったころ、家族に連絡するチャンスがあったとき。誘う側になる前に、止まれていれば。'},
+ hitokoto:{img:'airport',stage:['保護','safe'],title:'あのひと言',story:'空港で、たったひと言だけ聞いた。\n「家族に、ここに来るって言った？」\nあの子は、覚えていた母親の番号に連絡していた。その相談がきっかけで、拠点に当局が入った。\n自分も捕まった。でも、あの子は日本に帰れた。',crime:true,big:true,helped:true,fork:'一番地味なひと言が、一番人を救った。'},
+ kenkyo:{img:'compound',stage:['保護','safe'],title:'摘発の日',story:'ある朝、建物に現地の当局がなだれ込んできた。\n保護されて日本に帰れた。\nでも帰国後、詐欺に関わった疑いで取り調べを受けた。',crime:true,victim:true},
+ worst:{img:'empty',stage:['最悪','worst'],title:'行方知れず',story:'その後、行方を知る人はいない。',crime:false,worst:true,fork:'もっと早く、誰かに助けを求めていれば。脱出や連絡の機会は、何度もあった。'},
+};
+const EA={},EW={},EM={},EO={};
+const TOTAL_ENDINGS=11;
+
+/* ================= engine ================= */
+let scene=null, queue=[], typing=null, timerId=null, chatTimer=null, sceneId='', pending=null, lastLine=false, curImg='', curChat=null;
+const $=id=>document.getElementById(id);
+const isLine=l=>Array.isArray(l)||typeof l==='function';
+function H(html){app.innerHTML=html}
+function apply(ef){
+  if(ef.m){ST.money+=ef.m; if(ef.m>0) glow('vMoney')}
+  if(ef.earn){ST.earned+=ef.earn}
+  if(ef.d){ST.debt=Math.max(0,ST.debt+ef.d)}
+  if(ef.r){ST.danger=Math.min(100,ST.danger+ef.r)}
+  if(ef.miss){ST.miss+=ef.miss}
+  if(ef.caught){ST.caught+=ef.caught}
+  if(ef.set){Object.assign(ST.f,ef.set); if(ef.set.lock) ST.lock=true}
+  if(ef.fx) fx(ef.fx);
+  if('notice' in ef) notice(ef.notice);
+  if(ef.img) setImg(ef.img);
+  hud();
+}
+function glow(id){const el=$(id); if(!el) return; el.classList.remove('glow'); void el.offsetWidth; el.classList.add('glow');}
+function hud(){
+  const m=$('vMoney'); if(!m) return;
+  m.textContent=yen(ST.money);
+  $('vDebt').textContent=yen(ST.debt);
+  $('vDanger').style.width=ST.danger+'%';
+  document.querySelector('.hud').classList.toggle('locked',ST.lock);
+}
+function setImg(k){
+  if(!k||k===curImg) return; curImg=k;
+  const el=$('img'); if(!el) return;
+  el.classList.add('fade');
+  setTimeout(()=>{ el.innerHTML=art(k); el.classList.remove('fade'); },180);
+}
+function notice(n){
+  const el=$('notice'); if(!el) return;
+  if(!n){el.className='notice';el.innerHTML='';return}
+  const [kind,appn,t]=n; const txt=typeof t==='function'?t():t;
+  el.className='notice on '+kind;
+  el.innerHTML=`<div class="app"><span>${esc(appn)}</span><span>今</span></div><div class="msg">${esc(nm(txt))}</div>`;
+  ping();
+}
+
+function gameShell(){
+  H(`<div class="screen" id="game">
+    <div class="hud"><div class="meter"><span class="k">所持金</span><span class="v" id="vMoney"></span></div>
+    <div class="meter debt"><span class="k">借金</span><span class="v" id="vDebt"></span></div>
+    <div class="danger"><span>危険度</span><div class="dbar"><i id="vDanger"></i></div></div></div>
+    <div class="place"><b id="plA"></b><span id="plB"></span></div>
+    <div class="main">
+      <div class="stage" id="stage"><div class="img" id="img"></div><div class="notice" id="notice"></div></div>
+      <div class="chat" id="chat"><div class="chathead"><span class="back">‹</span><div><div class="nm" id="chatName"></div><div class="ap" id="chatApp"></div></div><div class="icons"><span>通話</span><span>≡</span></div></div>
+        <div class="chatbody" id="chatBody"></div>
+        <div class="inputbar"><span class="fake">メッセージを入力</span></div></div>
+    </div>
+    <div class="textbox" id="tb" role="button" tabindex="0" aria-label="次へ"><div class="name" id="tbName"></div><div class="txt" id="tbTxt"></div><div class="more" id="tbMore"></div></div>
+    <div class="choices" id="choices"></div></div>`);
+  curImg=''; curChat=null;
+  try{ const ro=new ResizeObserver(()=>{ const g=$('game'); if(g&&g.classList.contains('chatmode')) pinChat(); }); ro.observe($('chatBody')); ro.observe($('choices')); }catch(e){}
+  const tb=$('tb');
+  tb.addEventListener('click',advance);
+  tb.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();advance()}});
+  hud();
+}
+
+/* ---- talk app ---- */
+function pinChat(){ const b=$('chatBody'); if(!b) return; b.scrollTop=b.scrollHeight; requestAnimationFrame(()=>{ b.scrollTop=b.scrollHeight; }); }
+function fmtTime(){ const t=ST.clock%1440; return `${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`; }
+function openChat(cfg){
+  $('game').classList.add('chatmode');
+  if(curChat===cfg.id) return;
+  curChat=cfg.id;
+  $('chat').dataset.theme=cfg.theme||'plain';
+  $('chatName').textContent=cfg.name; $('chatApp').textContent=cfg.app;
+  const body=$('chatBody'); body.innerHTML='<div class="daysep">今日</div>';
+  (ST.chats[cfg.id]||[]).forEach(m=>body.appendChild(msgEl(m,cfg)));
+  pinChat();
+}
+function closeChat(){ const g=$('game'); if(g) g.classList.remove('chatmode'); curChat=null; }
+function photo(k){
+  if(k==='card') return `<svg viewBox="0 0 200 126"><rect width="200" height="126" rx="8" fill="#e9e4d8"/><rect x="12" y="12" width="176" height="18" fill="#2d4a6c"/><text x="100" y="25" fill="#e9e4d8" font-size="11" text-anchor="middle" font-family="sans-serif">生徒証</text><rect x="14" y="40" width="54" height="70" fill="#9aa"/><circle cx="41" cy="64" r="12" fill="#556"/><path d="M22 110q19-30 38 0Z" fill="#556"/>${rep(4,i=>`<rect x="80" y="${46+i*16}" width="${96-i*14}" height="7" fill="#9a9"/>`)}</svg>`;
+  if(k==='mynumber') return `<svg viewBox="0 0 200 126"><rect width="200" height="126" rx="8" fill="#f1ece2"/><rect x="12" y="10" width="176" height="16" fill="#c9d8e6"/><text x="100" y="22" fill="#334" font-size="10" text-anchor="middle" font-family="sans-serif">マイナンバーカード（表・裏）</text><rect x="132" y="36" width="54" height="70" fill="#9aa"/><circle cx="159" cy="60" r="12" fill="#556"/><path d="M140 106q19-30 38 0Z" fill="#556"/>${rep(5,i=>`<rect x="14" y="${38+i*14}" width="${108-i*10}" height="6" fill="#aab"/>`)}<text x="14" y="118" fill="#c33" font-size="8" font-family="sans-serif">住所・氏名・生年月日・個人番号</text></svg>`;
+  if(k==='hoikuen') return `<img src="art/44.webp" alt="保育園を外から隠し撮りした写真" style="display:block;width:100%;height:auto;border-radius:12px">`;
+  if(k==='house') return `<img src="art/19.webp" alt="自宅を道の向かいから撮った写真" style="display:block;width:100%;height:auto;border-radius:12px">`;
+  return `<svg viewBox="0 0 360 240">${IMG.door().replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg>`;
+}
+function msgEl(m,cfg){
+  const d=document.createElement('div');
+  if(m.k==='心'){ d.className='cnote'; d.textContent=m.t; return d; }
+  if(m.k===''){ d.className='cnote sys'; d.textContent=m.t; return d; }
+  d.className='row '+m.k;
+  const isPhoto=/^\[photo:(\w+)\]$/.exec(m.t);
+  const bub=isPhoto?`<div class="bub photo">${photo(isPhoto[1])}</div>`:`<div class="bub">${esc(m.t)}</div>`;
+  if(m.k==='them') d.innerHTML=`<div class="av">${esc(cfg.icon)}</div><div class="colm"><span class="who">${esc(cfg.name)}</span><div class="row" style="gap:6px">${bub}<span class="meta">${m.time}</span></div></div>`;
+  else d.innerHTML=`<div class="colm" style="align-items:flex-end"><div class="row" style="gap:6px;flex-direction:row-reverse">${bub}<span class="meta">既読<br>${m.time}</span></div></div>`;
+  return d;
+}
+function chatLine(who,txt,cb){
+  txt=nm(txt);
+  const cfg=scene._cfg||scene.chat||{id:curChat};
+  const body=$('chatBody');
+  const k=who==='them'||who==='me'||who==='心'?who:'';
+  ST.clock+=1+Math.floor(Math.random()*2);
+  const m={k,t:txt,time:fmtTime()};
+  const push=()=>{ (ST.chats[cfg.id]=ST.chats[cfg.id]||[]).push(m); body.appendChild(msgEl(m,cfg)); pinChat(); if(k==='them') ping(true); cb&&cb(); };
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(k==='them' && !reduce){
+    const t=document.createElement('div'); t.className='row them';
+    t.innerHTML=`<div class="av">${esc(cfg.icon)}</div><div class="bub typing" style="background:var(--bub-them)"><i></i><i></i><i></i></div>`;
+    body.appendChild(t); pinChat();
+    chatTimer=setTimeout(()=>{ t.remove(); push(); }, 500+Math.min(1400,txt.length*SET.speed*1.4));
+  } else chatTimer=setTimeout(push, k==='心'?700:(k==='me'?250:400));
+}
+
+/* ---- flow ---- */
+function go(id){
+  clearTimer(); clearTimeout(chatTimer);
+  if(typeof id==='function') id=id();
+  if(id.startsWith('E:')) return ending(id.slice(2));
+  sceneId=id; scene=(ST&&ST.route==='f'&&SF[id])||(ST&&ST.route==='a'&&SA[id])||(ST&&ST.route==='w'&&SW[id])||(ST&&ST.route==='mar'&&SM[id])||(ST&&ST.route==='o30'&&SO[id])||(ST&&(ST.route==='mar'||ST.route==='o30')&&SA_SHARED.includes(id)&&SA[id])||S[id]; if(ST) ST._own=!!((ST.route==='w'&&SW[id]&&id!=='h_recruit')||(ST.route==='mar'&&SM[id])); pending=null; lastLine=false;
+  ambient(!!scene.ambient);
+  if(scene.enter){ const r=scene.enter(); if(r) return go(r); }
+  $('choices').innerHTML='';
+  if(scene.chat){ scene._cfg=typeof scene.chat==='function'?scene.chat():scene.chat; openChat(scene._cfg); notice(null); }
+  else {
+    closeChat();
+    const pl=typeof scene.place==='function'?scene.place():scene.place;
+    $('plA').textContent=pl[0]; $('plB').textContent=pl[1];
+    if(scene.img) setImg(scene.img);
+    if(['hide','arrive','h_work','h_search','h_wait'].includes(id)) notice(null);
+  }
+  queue=scene.lines.slice();
+  step();
+}
+function step(){
+  while(queue.length){
+    let it=queue[0];
+    if(typeof it==='function'){ it=it(); if(!Array.isArray(it)){ queue.shift(); apply(it||{}); continue; } queue[0]=it; }
+    if(Array.isArray(it)) break;
+    queue.shift(); apply(it||{});
+  }
+  if(!queue.length) return finishScene();
+  let [who,txt]=queue.shift();
+  if(typeof txt==='function') txt=txt();
+  lastLine=true;
+  if(scene.chat){
+    chatLine(who,txt,()=>{ if(queue.some(isLine)) chatTimer=setTimeout(step,350); else { finishScene(); } });
+    return;
+  }
+  const tb=$('tb');
+  const isTip=who==='★よくある手口';
+  tb.className='textbox '+(who==='心'?'voice':isTip?'tip':'');
+  $('tbName').textContent=who==='心'?'心の声':isTip?'よくある手口':nm(who);
+  typeText(txt);
+  if(!queue.some(isLine)) finishScene();
+}
+function typeText(t){
+  t=nm(t);
+  const el=$('tbTxt'), more=$('tbMore');
+  el.textContent=''; more.textContent=''; el.dataset.full=t;
+  let i=0; const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(typing){clearInterval(typing);typing=null}
+  if(reduce||!t){el.textContent=t;more.textContent=t?'タップで次へ':'';return}
+  typing=setInterval(()=>{i++;el.textContent=t.slice(0,i);const tb=$('tb');tb.scrollTop=tb.scrollHeight; if(i>=t.length){clearInterval(typing);typing=null;more.textContent='タップで次へ'}},SET.speed);
+}
+function advance(){
+  if($('choices').children.length) return;
+  const el=$('tbTxt');
+  if(typing){clearInterval(typing);typing=null;el.textContent=el.dataset.full;$('tbMore').textContent='タップで次へ';return}
+  if(queue.length) return step();
+  if(pending){ const n=pending; pending=null; go(n); }
+}
+function finishScene(){
+  while(queue.length){ let it=queue.shift(); if(typeof it==='function') it=it(); if(!Array.isArray(it)) apply(it||{}); }
+  if(scene.mini==='run') return showRunIntro();
+  if(scene.mini) return showMiniIntro();
+  if(scene.choices) return showChoices();
+  if(scene.next){
+    if(scene.chat){ const b=document.createElement('button'); b.className='koma next'; b.textContent='▼ 次へ'; b.onclick=()=>go(scene.next); $('choices').appendChild(b); return; }
+    if(lastLine) pending=scene.next; else go(scene.next);
+  }
+}
+function showChoices(){
+  const box=$('choices');
+  const wait=()=>{ if(typing){setTimeout(wait,80);return}
+    $('tbMore').textContent=''; box.innerHTML='';
+    scene._ch=typeof scene.choices==='function'?scene.choices():scene.choices;
+    scene._ch.forEach((c,i)=>{
+      const b=document.createElement('button');
+      b.className='koma'+(c.dark?' dark':'')+(c.big?' big':'')+(c.tiny?' tiny':'');
+      b.textContent=nm(c.t); b.id='ch_'+sceneId+'_'+i;
+      b.addEventListener('click',()=>choose(i,false));
+      box.appendChild(b);
+    });
+    if(scene.timer && SET.timer) startTimer(scene.timer,()=>choose(scene.timeout,true));
+    requestAnimationFrame(()=>{ try{ const g=$('game'); if(g&&!g.classList.contains('chatmode')&&g.scrollHeight>g.clientHeight) box.lastElementChild&&box.lastElementChild.scrollIntoView({block:'end',behavior:'smooth'}); }catch(e){} });
+  };
+  wait();
+}
+function startTimer(sec,onEnd,label){
+  const box=$('choices');
+  const secs=sec*SET.timerLen;
+  const wrap=document.createElement('div'); wrap.className='timerwrap';
+  wrap.innerHTML=`<div class="timerhead"><span>${label||'迷っている時間はない'}</span><b id="tsec">${Math.ceil(secs)}</b></div><div class="timer"><i id="tbar"></i></div>`;
+  box.prepend(wrap);
+  const bar=$('tbar'), sec_=$('tsec'); const t0=performance.now(); let last=-1;
+  const tick=()=>{ const left=secs-(performance.now()-t0)/1000; const p=left/secs;
+    if(p<=0){ timerId=null; onEnd(); return }
+    bar.style.width=(p*100)+'%';
+    const n=Math.ceil(left); if(n!==last){ last=n; sec_.textContent=n; if(n<=3){ wrap.classList.add('hurry'); vibe([30]); } }
+    timerId=requestAnimationFrame(tick) };
+  timerId=requestAnimationFrame(tick);
+}
+function clearTimer(){ if(timerId){cancelAnimationFrame(timerId);timerId=null} }
+function choose(i,timedOut){
+  clearTimer();
+  const c=(scene._ch||scene.choices)[i];
+  $('choices').innerHTML='';
+  if(c.refuse && !timedOut) ST.refused++;
+  if(timedOut){ ST.timeouts++;
+    if(scene.chat){ chatLine('心',scene.voice||'考えているうちに、時間が過ぎた。',()=>{
+        if(c.say) chatTimer=setTimeout(()=>chatLine('me',c.say,()=>{chatTimer=setTimeout(()=>go(c.to),800)}),500);
+        else chatTimer=setTimeout(()=>go(c.to),900); }); return; }
+    const tb=$('tb'); tb.className='textbox voice'; $('tbName').textContent='心の声';
+    typeText(scene.voice||'考えているうちに、時間が過ぎた。');
+    const go2=()=>{ if(typing){setTimeout(go2,100);return} setTimeout(()=>go(c.to),900) }; go2();
+    return;
+  }
+  if(scene.chat && c.say){ chatLine('me',c.say,()=>{ chatTimer=setTimeout(()=>go(c.to),800) }); return; }
+  go(c.to);
+}
+
+
+/* ---- minigame: airport escape (3 lanes) ---- */
+function showRunIntro(){
+  const box=$('choices'); box.innerHTML='';
+  const st=$('stage');
+  const lg=document.createElement('div'); lg.className='rlegend'; lg.id='rlegend';
+  lg.innerHTML=`<div><canvas width="64" height="80" data-t="civ"></canvas><span>一般の人<br><b>ぶつかると転ぶ</b></span></div>
+    <div><canvas width="64" height="80" data-t="staff"></canvas><span>空港の職員<br><b>黄色い帽子とベスト</b></span></div>
+    <div><canvas width="64" height="80" data-t="police"></canvas><span>警察官<br><b>紺の帽子と金のバッジ</b></span></div>`;
+  st.appendChild(lg);
+  lg.querySelectorAll('canvas').forEach(c=>{ const x=c.getContext('2d'); drawPerson(x,32,76,0.62,c.dataset.t); });
+  const b=document.createElement('button'); b.className='koma big dark'; b.textContent='走る！'; b.onclick=runGame;
+  box.appendChild(b);
+}
+function drawPerson(x,cx,fy,s,t,lean){
+  const h=110*s, w=34*s;
+  x.save(); x.translate(cx,fy);
+  const body={civ:'#6b737c',staff:'#3b4148',police:'#1f3361',me:'#14181c',kid:'#20262c'}[t];
+  // legs
+  x.fillStyle=t==='police'?'#16223f':'#23282d'; x.fillRect(-w*.32,-h*.42,w*.26,h*.42); x.fillRect(w*.06,-h*.42,w*.26,h*.42);
+  // torso
+  x.fillStyle=body; x.beginPath(); x.roundRect(-w/2,-h*.82,w,h*.44,w*.25); x.fill();
+  if(t==='staff'){ x.fillStyle='#e8c24a'; x.fillRect(-w/2,-h*.74,w,h*.07); x.fillRect(-w/2,-h*.56,w,h*.07); }
+  if(t==='police'){ x.fillStyle='#e8c873'; x.beginPath(); x.arc(-w*.18,-h*.68,w*.11,0,7); x.fill(); }
+  if(t==='civ'){ x.fillStyle='#3e454c'; x.beginPath(); x.roundRect(w*.55,-h*.4,w*.5,h*.38,3*s); x.fill(); x.fillRect(w*.75,-h*.48,w*.08,h*.1); }
+  if(t==='me'||t==='kid'){ x.fillStyle='#2e3740'; x.beginPath(); x.roundRect(-w*.42,-h*.8,w*.84,h*.34,w*.2); x.fill(); }
+  // head
+  x.fillStyle=t==='me'||t==='kid'?'#0d1013':'#c9a98a'; x.beginPath(); x.arc(0,-h*.92,w*.32,0,7); x.fill();
+  if(t==='staff'){ x.fillStyle='#e8c24a'; x.fillRect(-w*.36,-h*1.04,w*.72,h*.08); x.fillRect(-w*.36,-h*.98,w*.95,h*.03); }
+  if(t==='police'){ x.fillStyle='#16213d'; x.fillRect(-w*.38,-h*1.06,w*.76,h*.1); x.fillStyle='#0c1426'; x.fillRect(-w*.42,-h*.97,w*.95,h*.035); x.fillStyle='#e8c873'; x.fillRect(-w*.06,-h*1.03,w*.12,h*.04); }
+  x.restore();
+}
+function runGame(){
+  const lg=$('rlegend'); if(lg) lg.remove();
+  const st=$('stage'), box=$('choices'); box.innerHTML='';
+  const cv=document.createElement('canvas'); cv.className='rcanvas'; st.appendChild(cv);
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const W=st.clientWidth, Hh=st.clientHeight; cv.width=W*dpr; cv.height=Hh*dpr; cv.style.width=W+'px'; cv.style.height=Hh+'px';
+  const x=cv.getContext('2d'); x.scale(dpr,dpr);
+  const row=document.createElement('div'); row.className='rctrl';
+  row.innerHTML='<button class="koma" id="rl">◀ 左へ</button><button class="koma" id="rr">右へ ▶</button>';
+  box.appendChild(row);
+  let lane=1, px=1, obs=[], t=0, last=performance.now(), spawn=0.6, alive=true, policeDone=Math.random()>0.55, dur=16, stepT=0;
+  const hy=Hh*0.3, by=Hh*0.94;
+  const lx=(l,z)=>{ const b=[.2,.5,.8][l]*W, h=[.43,.5,.57][l]*W; return h+(b-h)*z; };
+  const move=d=>{ lane=Math.max(0,Math.min(2,lane+d)); };
+  $('rl').onclick=()=>move(-1); $('rr').onclick=()=>move(1);
+  cv.addEventListener('pointerdown',e=>{ const r=cv.getBoundingClientRect(); move(e.clientX-r.left<r.width/2?-1:1); });
+  const key=e=>{ if(e.key==='ArrowLeft') move(-1); if(e.key==='ArrowRight') move(1); };
+  window.addEventListener('keydown',key);
+  const bg=new Image(); bg.src=PHOTO.arrival;
+  function end(to){ alive=false; window.removeEventListener('keydown',key); setTimeout(()=>{ cv.remove(); go(to); }, to.startsWith('E:')?600:350); }
+  function frame(now){
+    if(!alive) return;
+    const dt=Math.min(.05,(now-last)/1000); last=now; t+=dt;
+    const speed=.5+Math.min(.35,t*.025);
+    px+=(lane-px)*Math.min(1,dt*14);
+    spawn-=dt;
+    if(spawn<=0 && t<dur-1.2){
+      let type='civ'; const r=Math.random();
+      if(!policeDone && t>5 && r<.35){ type='police'; policeDone=true; }
+      else if(r<.3) type='staff';
+      const l=Math.floor(Math.random()*3);
+      obs.push({l,z:0,type});
+      if(Math.random()<.35 && t>4){ let l2=(l+1+Math.floor(Math.random()*2))%3; obs.push({l:l2,z:-.12,type:Math.random()<.3?'staff':'civ'}); }
+      spawn=.75+Math.random()*.45-Math.min(.3,t*.02);
+    }
+    // footsteps
+    stepT-=dt; if(stepT<=0){ stepT=.32; if(SET.sound){ try{ audio=audio||new (window.AudioContext||window.webkitAudioContext)(); const o=audio.createOscillator(),g=audio.createGain(); o.frequency.setValueAtTime(90,audio.currentTime); o.frequency.exponentialRampToValueAtTime(45,audio.currentTime+.07); g.gain.setValueAtTime(.25,audio.currentTime); g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.09); o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime+.1);}catch(e){} } }
+    // draw
+    x.clearRect(0,0,W,Hh);
+    if(bg.complete&&bg.naturalWidth){ const r=Math.max(W/bg.naturalWidth,Hh/bg.naturalHeight); x.globalAlpha=.45; x.drawImage(bg,(W-bg.naturalWidth*r)/2,(Hh-bg.naturalHeight*r)/2,bg.naturalWidth*r,bg.naturalHeight*r); x.globalAlpha=1; }
+    x.fillStyle='rgba(8,12,18,.55)'; x.fillRect(0,0,W,Hh);
+    x.strokeStyle='rgba(200,210,220,.18)'; x.lineWidth=2;
+    [[.05,.38],[.35,.465],[.65,.535],[.95,.62]].forEach(([b,h])=>{ x.beginPath(); x.moveTo(h*W,hy); x.lineTo(b*W,by+20); x.stroke(); });
+    const off=(t*speed*3)%1;
+    for(let i=0;i<6;i++){ const z=((i/6)+off)%1; const yy=hy+(by-hy)*z; x.fillStyle=`rgba(200,210,220,${.05+.1*z})`; x.fillRect(0,yy,W,1+z*2); }
+    obs.sort((a,b)=>a.z-b.z);
+    for(const o of obs){
+      o.z+=dt*speed;
+      if(o.z<0) continue;
+      const yy=hy+(by-hy)*o.z, sc=.25+.75*o.z;
+      drawPerson(x,lx(o.l,o.z),yy,sc*Hh/260,o.type);
+      if(!o.hit && o.z>.9 && o.z<1.02 && o.l===lane){
+        o.hit=true;
+        if(o.type==='police'){ fx('flash'); return end('E:escape_apt'); }
+        fx('punish'); return end(o.type==='staff'?'apt_staff':'apt_bump');
+      }
+    }
+    obs=obs.filter(o=>o.z<1.15);
+    const mx=lx(0,1)+(lx(2,1)-lx(0,1))*(px/2);
+    const bob=Math.sin(t*18)*3;
+    x.save(); x.fillStyle='rgba(232,200,115,.18)'; x.beginPath(); x.ellipse(mx,by+4,W*.13,10,0,0,7); x.fill();
+    x.shadowColor='rgba(232,200,115,.95)'; x.shadowBlur=16;
+    drawPerson(x,mx-16,by+bob,Hh/250,'me');
+    drawPerson(x,mx+24,by-bob,Hh/330,'kid');
+    x.restore();
+    // progress
+    const p=Math.min(1,t/dur);
+    x.fillStyle='rgba(0,0,0,.55)'; x.fillRect(12,12,W-24,26); x.fillStyle='#c8a46a'; x.fillRect(14,14,(W-28)*p,22);
+    x.fillStyle='#f4efe3'; x.font='700 13px "Zen Kaku Gothic New",sans-serif'; x.fillText('出口まで',20,30);
+    if(t>=dur) return end('apt_exit');
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(t0=>{ last=t0; requestAnimationFrame(frame); });
+}
+
+/* ---- minigame: reach the work phone, then send ---- */
+function showMiniIntro(){
+  const box=$('choices'); box.innerHTML='';
+  const b1=document.createElement('button'); b1.className='koma'; b1.textContent='見張りの目を盗んで、仕事用スマホを手に取る';
+  b1.onclick=mini1;
+  const b2=document.createElement('button'); b2.className='koma tiny'; b2.textContent='やめておく';
+  b2.onclick=()=>go('hide');
+  box.append(b1,b2);
+}
+function mini1(){
+  $('choices').innerHTML=''; notice(null);
+  const st=$('stage');
+  const mg=document.createElement('div'); mg.className='mg'; mg.id='mg';
+  mg.innerHTML=`<div class="guard" id="guard">見張りは背を向けている</div><div class="prog"><i id="mgp"></i></div>`;
+  st.appendChild(mg);
+  const tb=$('tb'); tb.className='textbox voice'; $('tbName').textContent='心の声';
+  $('tbTxt').textContent='見張りが背を向けている間だけ近づく。こちらを向いたら、手を止めろ。'; $('tbMore').textContent='';
+  const box=$('choices'); const b=document.createElement('button'); b.className='koma big'; b.textContent='近づく'; box.appendChild(b);
+  let prog=0, state='back', alive=true;
+  const g=$('guard'), pb=$('mgp');
+  const harder=Math.min(.35,ST.caught*.08), help=Math.min(.3,ST.hints*.06);
+  function cycle(){
+    if(!alive) return;
+    if(state==='back'){ state='warn'; g.className='guard warn'; g.textContent='……足音が止まった'; setTimeout(cycle,Math.max(350,650-harder*600+help*600)); }
+    else if(state==='warn'){ state='watch'; g.className='guard watch'; g.textContent='見張りがこちらを見ている'; vibe([40]); setTimeout(cycle,900+Math.random()*900); }
+    else { state='back'; g.className='guard'; g.textContent='見張りは背を向けている'; setTimeout(cycle,900+Math.random()*1400*(1-harder)); }
+  }
+  setTimeout(cycle,1200);
+  b.onclick=()=>{
+    if(!alive) return;
+    if(state==='watch'){ alive=false; mg.remove(); return go('after_msg_fail'); }
+    prog+=12; pb.style.width=Math.min(100,prog)+'%';
+    if(prog>=100){ alive=false; mg.remove(); mini2(); }
+  };
+}
+function mini2(){
+  scene={chat:ST.route==='mar'?{id:'mom',name:'ユキ',app:'仕事用スマホ・SMS',icon:'ユ',theme:'sms'}:{id:'mom',name:'母',app:'仕事用スマホ・SMS',icon:'母',theme:'sms'},choices:[]};
+  openChat(scene.chat);
+  chatLine('','（電話番号だけは覚えていた）',()=>{
+    chatLine('心','何を送る？　長くは打てない。',()=>{
+      const box=$('choices'); box.innerHTML='';
+      const opts=[['ごめん。元気だよ',false],['助けて。海外の建物に閉じ込められてる。警察に言って',true],[ST.route==='mar'?'出張、もう少し延びる':ST.route==='o30'?'研修、もう少し延びる':ADULT()?'しばらく連絡できない':'夏休み、もう少し延びる',false]];
+      opts.forEach(([t,ok])=>{ const b=document.createElement('button'); b.className='koma'; b.textContent=t; b.onclick=()=>{clearTimer(); box.innerHTML=''; chatLine('me',t,()=>mini3(ok))}; box.appendChild(b); });
+      if(SET.timer) startTimer(6,()=>{ ST.timeouts++; box.innerHTML=''; closeChat(); go('after_msg_fail'); },'見張りが振り返りそうだ');
+    });
+  });
+}
+function mini3(ok){
+  chatLine('心','送れた。……履歴はどうする？',()=>{
+    const box=$('choices'); box.innerHTML='';
+    const a=document.createElement('button'); a.className='koma'; a.textContent='送信履歴を消す';
+    const b=document.createElement('button'); b.className='koma'; b.textContent='早くスマホを戻す';
+    a.onclick=()=>{ box.innerHTML=''; chatLine('','トーク履歴を削除しました',()=>{ setTimeout(()=>{ if(ok) return ending('message'); closeChat(); go('nextday'); },900); }); };
+    b.onclick=()=>{ box.innerHTML=''; closeChat(); go('after_msg_nolog'); };
+    box.append(a,b);
+  });
+}
+
+/* ================= ending screen ================= */
+function ending(key){
+  clearTimer(); clearTimeout(chatTimer); ambient(false);
+  const e=(ST.route==='mar'&&EM[key])||(ST.route==='o30'&&EO[key])||((ST.route==='mar'||ST.route==='o30')&&key==='shuttou'&&EA.shuttou)||(ST.route==='w'&&EW[key])||(ST.route==='a'&&EA[key])||(ST.route==='a'&&key==='best'&&Object.assign({},E.best,{img:'souko'}))||E[key]; const rows=crimeRows();
+  if(!seen.includes(e.title)){seen.push(e.title);store.set('tsume_seen',seen)}
+  let crimeHTML='';
+  if(e.crime && rows.length){
+    crimeHTML=`<div class="box"><h2>あなたがしたこと</h2><div class="tablewrap"><table><thead><tr><th>したこと</th><th>罪名</th><th>法律で決まっている刑</th></tr></thead><tbody class="${e.big?'stack':''}">${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="pen">${r[2]}</td></tr>`).join('')}</tbody></table></div>
+    ${e.jishu?`<p class="small">自首は「犯人がだれか捜査機関に分かる前」に自分から申し出た場合に限られ、刑が軽くなる「ことがある」という決まりです。必ず軽くなるわけではありません。</p>`:''}
+    ${e.shuttou?`<p class="small">犯人だと分かった後に名乗り出ることを「出頭」といいます。自首とちがい、刑が軽くなる決まりはありません（反省の気持ちとして考えられることはあります）。</p>`:''}
+    ${e.victim?`<p class="small">あなたは閉じ込められ、働かされた被害者でもあります。それでも、詐欺に加わった分の責任は問われることがあります。</p>`:''}
+    <p class="small">${juvenileNote()}</p>
+    <p class="small">ここに表示した罪名は主なものです。実際には他の罪にも問われることがあり、刑の重さも役割・年齢・事情によって変わります。</p></div>`;
+  } else if(e.would){
+    crimeHTML=`<div class="box"><h2>このまま続けていたら受けていた刑</h2><div class="tablewrap"><table><tbody>${(ST.route==='f'||ST.route==='w'?[CR.uke,CR.worked]:ST.route==='o30'?[CR.atm,CR.uke,CR.worked]:ST.route==='mar'?[CR.mihari,CR.uke,CR.injury_a]:ST.route==='a'?[CR.shita,CR.mihari,CR.injury_a]:[CR.job1,CR.job2,CR.injury]).map(r=>`<tr><td>${r[1]}</td><td class="pen">${r[2]}</td></tr>`).join('')}</tbody></table></div></div>`;
+  } else if(e.worst){
+    crimeHTML=`<div class="box real"><span class="rtag">実際に報じられた事例</span>
+      <p class="rbody">タイとカンボジアの国境にある詐欺拠点で、<b>手術器具が見つかりました。</b>ノルマを達成できなかった人に、<b>罰として臓器の提供を迫っていた疑い</b>が報じられています。拠点には日本人がいた痕跡も残っていました。</p>
+      <a href="https://bunshun.jp/articles/-/91915" target="_blank" rel="noopener">出典：文春オンライン</a>
+      <p class="note">ゲームの結末は、この報道をもとにした創作です。実際に起きた頻度を示すものではありません。</p></div>`;
+  }
+  const conf=(e.big&&ST.money>0)?`<div class="box conf"><span class="rtag2">没収</span><p class="cm"><span id="cmoney">${yen(ST.money)}</span></p><p class="small">犯罪で得たお金は、没収・追徴されます。手元には何も残りません。</p></div>`:'';
+  const big=e.big?`<div class="box"><h2>あなたが関わった被害</h2><div class="stat"><div><b>${ST.victims}人</b><span>だました人</span></div><div><b>${ST.recruited}人</b><span>誘った人</span></div><div><b>${yen(ST.victims*1800000)}</b><span>被害の合計（演出）</span></div></div></div>`:'';
+  const vbox=e.victimBox?`<div class="box help"><h2>あなたは、守られるべき人です</h2><p>大人が未成年をお酒の席に呼んだり、お金で誘い出したりすることは、法律や条例で禁じられています。</p><p class="small">「お茶会」「話すだけ」と言われても、知らない大人との約束には行かないでください。困ったときは、すぐに家族や警察に相談してください。</p></div>`:'';
+  const svbox=(ST.route==='w'&&!e.worst&&(ST.f.partyObey||ST.f.partyRun))?`<div class="box help"><h2>あなたのせいではありません</h2><p>だまされて連れて行かれ、意に反することをさせられたのは、あなたの落ち度ではありません。あなたは人身取引（人身売買）の被害者でもあります。</p><p>性犯罪・性暴力被害者のためのワンストップ支援センター <b>#8891</b></p><p class="small">それでも、詐欺に加わった分の責任は問われることがあります。「被害者であること」と「罪が残ること」は、どちらも本当です。</p></div>`:'';
+  const helped=e.helped?`<div class="box help"><h2>あなたが助けた人がいた</h2><p>空港で声をかけた男の子は、日本に帰ることができました。</p><p class="small">それでも、あなたの罪は消えません。</p></div>`:'';
+  const dmg=e.damages?`<div class="box"><h2>刑罰とは別に</h2><p>被害者への損害賠償 <b style="color:var(--red)">${yen(e.damages)}</b>（金額は演出です）</p><p class="small">闇バイトで受け取ったお金は、手元に残りません。</p></div>`:'';
+  const lost=e.worst?'すべて':(e.crime?(ST.route==='mar'?'仕事、信用、家族との毎日':ADULT()?'仕事、信用、家族の安心、普通の毎日':'学校、信用、家族の安心、普通の毎日'):'なし');
+  const fork=e.fork||(rows.length?'最初の「次の仕事だ」の連絡のとき、誰かに打ち明けていれば。':'');
+  H(`<div class="screen end">
+    <div class="endart">${art((ST.route==='f'&&{konbini:'konbini_f',living:'living_f',room_night:'room_f'}[e.img])||e.img)}</div>
+    <span class="stagelabel st-${e.stage[1]}">${e.stage[0]}エンド</span>
+    <h2 class="et">${e.title}</h2>
+    <p class="story">${esc(typeof e.story==='function'?e.story():e.story)}</p>
+    ${conf}${vbox}${svbox}${crimeHTML}${(e.crime&&rows.length)?maxSentence():''}${big}${helped}${dmg}
+    <div class="box"><h2>ふりかえり</h2>
+      <div class="stat"><div><b>${ST.refused}</b><span>断った回数</span></div><div><b>${ST.timeouts}</b><span>時間切れで選んだ</span></div><div><b>${yen(ST.earned)}</b><span>闇バイトの報酬</span></div></div>
+      <p><b>失ったもの：</b>${lost}</p>
+      ${fork?`<p><b>ここが分かれ道だった：</b>${fork}</p>`:''}
+    </div>
+    <div class="box"><h2>話し合ってみよう</h2><ul class="plain"><li>あなたなら、どこで止まれた？</li><li>困ったとき、だれに相談できる？</li><li>「即日」「高額」「ホワイト」の言葉を見たら、どうする？</li></ul></div>
+    <div class="box help"><h2>困ったら、ひとりで抱えないで</h2><p>警察相談専用電話 <b>#9110</b></p><p class="small">緊急のときは110番。海外にいるときは、現地の日本大使館・総領事館へ。相談すれば、警察は本人と家族を守ります。</p></div>
+    ${e.real?`<p class="note">${e.real}</p>`:''}
+    <p class="note">このゲームは創作です。勧誘の手口や海外の拠点は、警察庁・外務省などの注意喚起や報道された事例を参考にしています。</p>
+    <p class="note">見つけたエンディング：${seen.length} / ${TOTAL_ENDINGS}</p>
+    <div class="box trialbox">
+      <h3>遊んでいただき、ありがとうございました</h3>
+      <p>よろしければ、1〜2分のアンケートにご協力ください。今後の改善と、学校・地域での活用の参考にします。</p>
+      ${TRIAL.survey?`<a class="btn primary wide" href="${TRIAL.survey}" target="_blank" rel="noopener">アンケートに答える</a>`:'<p class="small">（アンケートは準備中です）</p>'}
+      <p class="small">このお試し版は「高校生・男子」の人生だけです。6つの人生すべてを遊べる全ルート版は、学校の授業・講演・地域の講座でご利用いただけます。</p>
+      ${TRIAL.contact?`<a class="btn wide" href="${TRIAL.contact}" target="_blank" rel="noopener">全ルート版・講演のご相談</a>`:''}
+      <p class="small">困ったときは：警察相談専用電話 <b>#9110</b>　消費者ホットライン <b>188</b></p>
+      <p class="small">※監修前の試作版です。罪名や刑の表示は一般的な説明で、実際の刑は事情により変わります。</p>
+    </div>
+    <div class="btnrow"><button class="btn primary" id="again">もう一度遊ぶ</button><button class="btn" id="totitle">タイトルへ</button></div>
+  </div>`);
+  if(ST.route==='w'){ const sc=document.querySelector('.screen.end'); if(sc) sc.innerHTML=sc.innerHTML.replace(/男の子/g,'女の子'); }
+  const cm=$('cmoney'); if(cm){ const start=ST.money; const t0=performance.now(); setTimeout(()=>{ fx('buzz'); const tk=()=>{ const p=Math.min(1,(performance.now()-t0-600)/1400); cm.textContent=yen(Math.round(start*(1-Math.max(0,p)))); if(p<1) requestAnimationFrame(tk); else { cm.classList.add('zero'); } }; requestAnimationFrame(tk); },600); }
+  $('again').onclick=charSelect;
+  $('totitle').onclick=title;
+}
+
+/* ================= menus ================= */
+function title(){
+  H(`<div class="screen center">
+    <div class="titleart">${art('room_night')}</div>
+    <p class="tag">社会派ノベルゲーム・無料お試し版</p>
+    <h1 class="logo">人生は詰将棋</h1>
+    <p class="sub">〜小さな掛け違い〜</p>
+    <p class="lead">でも、詰む前なら逃げ道はある。</p>
+    <div class="btnrow"><button class="btn primary" id="start">はじめる</button><button class="btn" id="settings">設定</button></div>
+    <p class="small">見つけたエンディング ${seen.length} / ${TOTAL_ENDINGS}</p>
+    <p class="small trialnote">お試し版で遊べるのは「高校生・男子」の人生です。<br>内容は監修前の試作版です。</p>
+    <p class="small copy">© 井手淳一郎　無断転載・複製を禁じます</p>
+  </div>`);
+  $('start').onclick=caution;
+  $('settings').onclick=settings;
+}
+function caution(){
+  H(`<div class="screen center">
+    <div class="box"><h2>はじめる前に</h2>
+    <p>このゲームには、脅し・犯罪・暴力を思わせる場面があります。暴力の場面は直接は描かず、暗転や音で表します。</p>
+    <p>画面が白く光る演出、スマホの振動、音があります。「設定」からオフにできます。</p>
+    <p>大事な場面では、選ぶ時間に制限があります。時間切れになると、流されるほうが選ばれます。</p></div>
+    <div class="btnrow"><button class="btn primary" id="ok">分かった</button><button class="btn" id="st">設定を変える</button></div>
+  </div>`);
+  $('ok').onclick=()=>{ try{audio=audio||new (window.AudioContext||window.webkitAudioContext)()}catch(e){} charSelect(); };
+  $('st').onclick=settings;
+}
+function settings(){
+  const row=(k,label,desc)=>`<div class="setrow"><div><div>${label}</div><div class="small">${desc}</div></div><button class="toggle" id="t_${k}" aria-pressed="${SET[k]}">${SET[k]?'オン':'オフ'}</button></div>`;
+  H(`<div class="screen center">
+    <div class="box"><h2>設定</h2>
+    ${row('timer','選択の時間制限','オフにすると、ゆっくり選べます')}
+    <div class="setrow"><div><div>時間制限の長さ</div><div class="small">授業で使うときは「長め」がおすすめ</div></div><button class="toggle" id="t_len" aria-pressed="${SET.timerLen>1}">${SET.timerLen>1?'長め':'ふつう'}</button></div>
+    ${row('flash','白く光る演出','オフにすると暗転だけになります')}
+    ${row('vibe','スマホの振動','対応しているスマホのみ')}
+    ${row('sound','効果音','通知音・電気のような音')}
+    <div class="setrow"><div><div>文字の速さ</div></div><button class="toggle" id="t_speed" aria-pressed="${SET.speed<20}">${SET.speed<20?'速い':'ふつう'}</button></div>
+    </div>
+    <div class="btnrow"><button class="btn primary" id="back">もどる</button></div>
+  </div>`);
+  ['timer','flash','vibe','sound'].forEach(k=>{$('t_'+k).onclick=e=>{SET[k]=!SET[k];saveSet();e.target.setAttribute('aria-pressed',SET[k]);e.target.textContent=SET[k]?'オン':'オフ'}});
+  $('t_len').onclick=e=>{SET.timerLen=SET.timerLen>1?1:1.8;saveSet();e.target.setAttribute('aria-pressed',SET.timerLen>1);e.target.textContent=SET.timerLen>1?'長め':'ふつう'};
+  $('t_speed').onclick=e=>{SET.speed=SET.speed<20?28:12;saveSet();e.target.setAttribute('aria-pressed',SET.speed<20);e.target.textContent=SET.speed<20?'速い':'ふつう'};
+  $('back').onclick=title;
+}
+function charSelect(){
+  const c=(id,name,desc,on)=>`<button class="btn charbtn" id="c_${id}" ${on?'':'disabled'}><b>${name}</b><span class="small">${on?desc:'全ルート版で遊べます'}</span></button>`;
+  H(`<div class="screen center">
+    <p class="lead">どの人生を歩きますか？</p>
+    <div class="grid2">
+      ${c('hs_m','高校生・男子','ゲームで強くなりたい',true)}
+      ${c('hs_f','高校生・女子','',false)}
+      ${c('20_m','20代・男性','',false)}
+      ${c('20_f','20代・女性','',false)}
+      ${c('mar','既婚','',false)}
+      ${c('30','30代以上','',false)}
+    </div>
+    <p class="small">お試し版では「高校生・男子」の人生が遊べます。<br>6つの人生すべてを遊べる全ルート版は、学校の授業や講演でご利用いただけます。</p>
+    <div class="btnrow"><button class="btn" id="back">もどる</button></div>
+  </div>`);
+  $('c_hs_m').onclick=()=>gradeSelect('m');
+  $('back').onclick=title;
+}
+function warnW(){
+  H(`<div class="screen center">
+    <p class="lead">はじめる前に</p>
+    <div class="box"><p>このルートには、海外で性被害を受けたことを思わせる場面があります（画面が暗くなるだけで、具体的な描写はありません）。</p>
+    <p class="small">つらくなったら、いつでも中断してください。困ったときは #8891（性犯罪・性暴力被害者のためのワンストップ支援センター）や、警察相談 #9110 に相談できます。</p></div>
+    <div class="btnrow"><button class="btn primary" id="go">はじめる</button><button class="btn" id="back">もどる</button></div>
+  </div>`);
+  $('go').onclick=()=>{ST=newState(0,'w');gameShell();go('intro')};
+  $('back').onclick=charSelect;
+}
+function gradeSelect(route){
+  H(`<div class="screen center">
+    <p class="lead">何年生ですか？</p>
+    <p class="small">学年によって、エンディングで表示される法律の扱いが変わります。</p>
+    <div class="btnrow">
+      <button class="btn" id="g1">1年生（16歳）</button>
+      <button class="btn" id="g2">2年生（17歳）</button>
+      <button class="btn" id="g3">3年生（18歳）</button>
+    </div>
+    <div class="btnrow"><button class="btn" id="back">もどる</button></div>
+  </div>`);
+  [1,2,3].forEach(g=>$('g'+g).onclick=()=>{ST=newState(g,route);gameShell();go('intro')});
+  $('back').onclick=charSelect;
+}
+
+title();
+})();
+</script>
+
+</body></html>
