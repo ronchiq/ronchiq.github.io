@@ -401,7 +401,7 @@ gamescreen:()=>W(`<rect width="360" height="240" fill="#0e1430"/>
  ${rep(30,i=>`<circle cx="${(i*67)%360}" cy="${(i*41)%160}" r="${1+(i%3)}" fill="#c8d8ff" opacity=".6"/>`)}
  <path d="M0 200q90-60 180-20t180-30V240H0Z" fill="#1c2a5a"/><path d="M180 70l14 40-14 70-14-70Z" fill="#c8a46a"/><circle cx="180" cy="66" r="10" fill="#e8c873"/>`),
 };
-const PHOTO={uke:'art/33.webp',konbini_f:'art/37.webp',atm:'art/32.webp',interrogation:'art/34.webp',seminar:'art/30.webp',loan:'art/31.webp',photo_night:'art/26.webp',bottakuri:'art/27.webp',family:'art/28.webp',child:'art/29.webp',cafe:'art/21.webp',party_room:'art/22.webp',room_f:'art/35.webp',living_f:'art/36.webp',classroom:'art/01.webp',room_night:'art/02.webp',living:'art/03.webp',konbini:'art/04.webp',konbiniN:'art/05.webp',robbery:'art/06.webp',street:'art/07.webp',station:'art/08.webp',car:'art/09.webp',airport:'art/10.webp',compound:'art/11.webp',callroom:'art/12.webp',hideroom:'art/13.webp',corridor:'art/14.webp',outside:'art/15.webp',police:'art/16.webp',door:'art/17.webp',empty:'art/18.webp',arrival:'art/20.webp',house:'art/19.webp',gamble:'art/25.webp',mihari:'art/38.webp',hakobi:'art/39.webp',wagon:'art/40.webp',flee:'art/41.webp',mensetsu:'art/42.webp',wife:'art/43.webp',hoikuen:'art/44.webp',host:'art/45.webp',pp_hand:'art/46.webp',booth:'art/47.webp',shutchou:'art/48.webp',slump:'art/49.webp',hankagai:'art/23.webp',party_abroad:'art/24.webp',uke_m:'art/50.webp',papa:'art/51.webp',sousa:'art/52.webp',room_w:'art/53.webp',callroom_f:'art/54.webp',houmon:'art/55.webp',dekakeru:'art/56.webp',seikyu:'art/57.webp',kuruma_f:'art/58.webp',hotel_run:'art/59.webp',negao:'art/60.webp',fukugyo:'art/61.webp',souko:'art/62.webp',chichi:'art/63.webp',kokuhaku:'art/64.webp',haha_f:'art/65.webp',urikake:'art/66.webp',oshi:'art/67.webp',setsumeikai:'art/68.webp',roji:'art/69.webp',densha:'art/70.webp',joushi:'art/71.webp',izakaya:'art/72.webp',shuttou:'art/73.webp',room_oshi:'art/74.webp',bed_f:'art/75.webp',hoikuen_mae:'art/76.webp',kikoku_f:'art/77.webp'};
+const PHOTO={classroom:'art/01.webp',room_night:'art/02.webp',living:'art/03.webp',konbini:'art/04.webp',konbiniN:'art/05.webp',robbery:'art/06.webp',street:'art/07.webp',station:'art/08.webp',car:'art/09.webp',airport:'art/10.webp',compound:'art/11.webp',callroom:'art/12.webp',hideroom:'art/13.webp',corridor:'art/14.webp',outside:'art/15.webp',police:'art/16.webp',door:'art/17.webp',empty:'art/18.webp',arrival:'art/20.webp',house:'art/19.webp',souko:'art/62.webp'};
 IMG.konbiniN=()=>IMG.konbini(true);
 IMG.room_f=()=>IMG.room_night();
 IMG.living_f=()=>IMG.living();
@@ -1129,6 +1129,25 @@ const RECRUIT_TALK=[
 /* お試し版：高校生・男子ルートのみ */
 const LUNA={},SF={},SA={},SW={},SM={},SO={};
 const KIDS=['ハル','ミナト','ソウ','レン'];
+const HINTS=[
+ '見張りは夜中の2時ごろに交代する。その間、廊下が数分だけ空く。',
+ 'トイレの窓の格子が1本、ゆるんでいる。',
+ '床に落ちていたメモ。「日本大使館」と電話番号が書いてある。',
+ '前にいた誰かが残した紙。現地の言葉で「助けて」と書いてある。',
+ '見張りの一人は、足音を立てずに歩くくせがある。',
+];
+
+function dayLine(){
+  const d=ST.day;
+  if(d<=3) return '3日目。食事は1日2回。自分のスマホの充電は、とっくに切れた。';
+  if(d<=10) return '10日目。食事が1日1回になった。今日も帰れなかった。';
+  if(d<=17) return '17日目。電話のかけ方だけが、うまくなっていく。';
+  if(d<=24) return '24日目。母さんの声が、思い出せなくなりそうだ。';
+  return `${d}日目。壁の線を数えるのが怖くなってきた。`;
+}
+
+
+
 const KIDS_F=KIDS, RECRUIT_TALK_F=RECRUIT_TALK, KIDS_A=KIDS, RECRUIT_TALK_A=RECRUIT_TALK, KIDS_W=KIDS, RECRUIT_TALK_W=RECRUIT_TALK;
 /* ================= endings ================= */
 const CR={
