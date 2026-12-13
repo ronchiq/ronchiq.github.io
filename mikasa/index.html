@@ -1,0 +1,1259 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>戦艦三笠 街を守れ！</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: #0a1626;
+    color: #f2f6fb;
+    min-height: 100vh;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  .wrap { max-width: 600px; margin: 0 auto; padding: 10px 10px 16px; }
+  h1 {
+    margin: 4px 0 2px; text-align: center; font-size: clamp(22px, 6vw, 32px);
+    letter-spacing: .04em; color: #ffd97a;
+    text-shadow: 0 2px 0 #7a4a12, 0 4px 14px rgba(0,0,0,.5);
+  }
+  .sub { text-align: center; margin: 0 0 10px; font-size: 13px; color: #b9cadd; }
+  .hud {
+    display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .hud .cell {
+    flex: 1 1 0; min-width: 70px; text-align: center;
+    background: #13263f; border: 1px solid #274a6e; border-radius: 10px;
+    padding: 6px 2px 5px;
+  }
+  .hud .label { display: block; font-size: 11px; color: #93aec9; letter-spacing: .08em; }
+  .hud .value { display: block; font-size: 20px; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  #cityPips { letter-spacing: 3px; color: #7ee2a0; }
+  #cityPips .lost { color: #43566b; }
+  .stageWrap { position: relative; }
+  canvas {
+    display: block; width: 100%; height: auto; border-radius: 14px;
+    border: 2px solid #274a6e; background: #10233c;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  .overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    background: rgba(6, 16, 30, .78); border-radius: 14px; padding: 20px 18px;
+    z-index: 3;
+  }
+  .overlay[hidden] { display: none; }
+  .overlay h2 { margin: 0 0 8px; font-size: clamp(26px, 7vw, 40px); color: #ffd97a; }
+  .overlay p { margin: 4px 0; font-size: 15px; line-height: 1.7; color: #e6eef7; }
+  .overlay .rules {
+    text-align: left; font-size: 14px; line-height: 1.85; margin: 8px 0 4px;
+    background: rgba(19,38,63,.85); border: 1px solid #274a6e; border-radius: 12px;
+    padding: 10px 16px 10px 14px; max-width: 460px;
+  }
+  .overlay .rules b { color: #ffd97a; }
+  .bigBtn {
+    margin-top: 14px; min-height: 56px; padding: 12px 38px;
+    font-size: 20px; font-weight: 800; font-family: inherit;
+    color: #2a1a02; background: linear-gradient(#ffe29a, #ffb52e);
+    border: none; border-radius: 999px; cursor: pointer;
+    box-shadow: 0 4px 0 #a86e0a, 0 8px 20px rgba(0,0,0,.45);
+  }
+  .bigBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a86e0a; }
+  .controls {
+    display: flex; gap: 28px; margin-top: 10px; align-items: stretch;
+    justify-content: space-between;
+  }
+  .moveGroup {
+    display: flex; gap: 10px; flex: 1.35; align-items: stretch;
+  }
+  .ctlBtn {
+    flex: 1; min-height: 72px; font-size: 24px; font-weight: 800; font-family: inherit;
+    color: #eaf2fa; background: #1a3554; border: 2px solid #33587f; border-radius: 16px;
+    cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  .ctlBtn:active, .ctlBtn.held { background: #2b5280; }
+  #fireBtn {
+    flex: 1; max-width: 230px; font-size: 22px; color: #2a1a02;
+    background: linear-gradient(#ffe29a, #ffb52e); border-color: #a86e0a;
+  }
+  #fireBtn:active, #fireBtn.held { background: linear-gradient(#ffd97a, #f09c14); }
+  .bar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 10px; gap: 8px;
+  }
+  .smallBtn {
+    min-height: 44px; padding: 8px 16px; font-size: 14px; font-weight: 700;
+    font-family: inherit; color: #cfe0f0; background: #13263f;
+    border: 1px solid #274a6e; border-radius: 999px; cursor: pointer;
+  }
+  .hint { font-size: 12px; color: #93aec9; text-align: center; flex: 1; line-height: 1.5; }
+  .legend {
+    margin-top: 10px; background: #0f2036; border: 1px solid #223f5f;
+    border-radius: 12px; padding: 10px 14px; font-size: 13px; line-height: 1.8; color: #c9d9ea;
+  }
+  .legend b { color: #ffd97a; }
+  .homeLink{position:fixed;top:max(8px,env(safe-area-inset-top,0px));left:8px;z-index:50;background:rgba(10,22,38,.85);color:#ffd97a;border:1px solid #ffd97a;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;text-decoration:none}
+  .homeNote{color:#ffd97a;font-weight:700}
+  body{padding-top:30px}
+</style>
+</head>
+<body>
+<a class="homeLink" href="/#mikasa">← AI工房</a>
+<div class="wrap">
+  <h1>戦艦三笠 街を守れ！</h1>
+  <p class="sub">横須賀の街を背に、三笠が飛行機と爆弾を迎え撃つ</p>
+
+  <div class="hud" aria-live="polite">
+    <div class="cell"><span class="label">ステージ</span><span class="value" id="hudStage">1 / 3</span></div>
+    <div class="cell"><span class="label">のこり時間</span><span class="value" id="hudTime">1:30</span></div>
+    <div class="cell"><span class="label">スコア</span><span class="value" id="hudScore">0</span></div>
+    <div class="cell"><span class="label">街の体力</span><span class="value" id="cityPips">●●●</span></div>
+  </div>
+
+  <div class="stageWrap">
+    <canvas id="game" width="720" height="900" aria-label="戦艦三笠ゲーム画面"></canvas>
+
+    <div class="overlay" id="overlay">
+      <h2 id="ovTitle">戦艦三笠、出撃！</h2>
+      <div id="ovBody">
+        <div class="rules">
+          ・三笠を左右に動かして、飛行機を撃ち落とそう<br>
+          ・爆弾が街に落ちるとダメージ。<b>3回でゲームオーバー</b><br>
+          ・各ステージ<b>1分30秒</b>守りきればクリア<br>
+          ・1面は飛行機1機、2面は2機、3面は<b>4機</b>！<br>
+          ・雲が弾を遮る。雲の<b>切れ間</b>から命中すると<b>150点</b>（通常100点）
+        </div>
+      </div>
+      <button class="bigBtn" id="ovBtn" type="button">ゲームスタート</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="moveGroup" aria-label="移動ボタン">
+      <button class="ctlBtn" id="leftBtn" type="button" aria-label="左へ移動">◀ 左</button>
+      <button class="ctlBtn" id="rightBtn" type="button" aria-label="右へ移動">右 ▶</button>
+    </div>
+    <button class="ctlBtn" id="fireBtn" type="button" aria-label="撃つ">撃て！</button>
+  </div>
+
+  <div class="bar">
+    <button class="smallBtn" id="pauseBtn" type="button">一時停止</button>
+    <p class="hint">スマホ：画面をなぞって移動／ボタン長押しで連射<br>PC：←→キー移動、スペースで射撃</p>
+    <button class="smallBtn" id="soundBtn" type="button">音：ON</button>
+  </div>
+
+  <div class="legend">
+    <b>得点</b>　飛行機に命中 <b>100点</b> ／ 雲の切れ間から命中 <b>150点</b> ／ 爆弾を撃ち落とす <b>30点</b><br>
+    雲に当たった弾は消えてしまいます。雲が流れて切れ間が開いた瞬間を狙いましょう。爆弾は三笠の真上で受け止めれば街へのダメージを防げます（少しの間、撃てなくなります）。
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var W = 720, H = 900;
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  var overlay = document.getElementById("overlay");
+  var ovTitle = document.getElementById("ovTitle");
+  var ovBody = document.getElementById("ovBody");
+  var ovBtn = document.getElementById("ovBtn");
+  var hudStage = document.getElementById("hudStage");
+  var hudTime = document.getElementById("hudTime");
+  var hudScore = document.getElementById("hudScore");
+  var cityPips = document.getElementById("cityPips");
+
+  var STAGE_TIME = 90;
+  var STAGES = [
+    { planes: 1, speed: 105, bombMin: 2.3, bombMax: 3.4 },
+    { planes: 2, speed: 125, bombMin: 2.7, bombMax: 3.9 },
+    { planes: 4, speed: 145, bombMin: 3.1, bombMax: 4.6 }
+  ];
+  var CLOUD_TOP = 55, CLOUD_BOTTOM = 205;
+
+  var state = "ready"; // ready | playing | paused | stageclear | gameover | victory
+  var stage = 1, score = 0, cityHp = 3, timeLeft = STAGE_TIME, kills = 0;
+  var ship = { x: W / 2, vx: 0, cooldown: 0, stun: 0, shake: 0, dir: 1 };
+  var planes = [], shells = [], bombs = [], particles = [], floaters = [], clouds = [];
+  var keys = { left: false, right: false, fire: false };
+  var touchX = null;
+  var elapsed = 0;
+  var soundOn = true, audioCtx = null;
+
+  // ---------- audio (simple beeps, created on first user tap) ----------
+  function beep(freq, dur, type, vol, slideTo) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || "square";
+      o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+      g.gain.setValueAtTime(vol || 0.05, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch (e) { /* no audio */ }
+  }
+  function noiseBurst(dur, vol) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var n = Math.floor(audioCtx.sampleRate * dur);
+      var buf = audioCtx.createBuffer(1, n, audioCtx.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      var src = audioCtx.createBufferSource(); src.buffer = buf;
+      var g = audioCtx.createGain(); g.gain.value = vol || 0.12;
+      var f = audioCtx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 700;
+      src.connect(f); f.connect(g); g.connect(audioCtx.destination);
+      src.start();
+    } catch (e) { /* no audio */ }
+  }
+
+  // ---------- clouds ----------
+  function makeClouds() {
+    clouds = [];
+    var defs = [
+      { x: 60,  y: 105, s: 1.0,  v: 16 },
+      { x: 300, y: 140, s: 1.25, v: 22 },
+      { x: 540, y: 95,  s: 0.9,  v: 13 },
+      { x: 720, y: 150, s: 1.1,  v: 19 }
+    ];
+    for (var i = 0; i < defs.length; i++) {
+      var d = defs[i];
+      var puffs = [];
+      var base = [
+        { dx: -70, dy: 8, rx: 62, ry: 30 },
+        { dx: -25, dy: -12, rx: 58, ry: 38 },
+        { dx: 28, dy: -16, rx: 64, ry: 42 },
+        { dx: 78, dy: 6, rx: 55, ry: 28 },
+        { dx: 0, dy: 14, rx: 80, ry: 30 }
+      ];
+      for (var j = 0; j < base.length; j++) {
+        puffs.push({
+          dx: base[j].dx * d.s, dy: base[j].dy * d.s,
+          rx: base[j].rx * d.s, ry: base[j].ry * d.s
+        });
+      }
+      clouds.push({ x: d.x, y: d.y, v: d.v, puffs: puffs, half: 140 * d.s });
+    }
+  }
+  function shellHitsCloud(s) {
+    for (var i = 0; i < clouds.length; i++) {
+      var c = clouds[i];
+      for (var j = 0; j < c.puffs.length; j++) {
+        var p = c.puffs[j];
+        var dx = (s.x - (c.x + p.dx)) / p.rx;
+        var dy = (s.y - (c.y + p.dy)) / p.ry;
+        if (dx * dx + dy * dy <= 1) return true;
+      }
+    }
+    return false;
+  }
+
+  // ---------- entities ----------
+  var PLANE_COLORS = [
+    { top: "#7d8f6e", bottom: "#4c5c44", wing: "#66785a", wingDark: "#57694e", tail: "#5a6b52", nose: "#39463a", accent: "#d9c27a" },
+    { top: "#7fa6c9", bottom: "#41627f", wing: "#5d84a8", wingDark: "#4a6f8f", tail: "#527795", nose: "#2f4658", accent: "#f2d38a" },
+    { top: "#c97f5d", bottom: "#7f4630", wing: "#a86447", wingDark: "#8f5138", tail: "#96573c", nose: "#54301f", accent: "#f6e3b4" },
+    { top: "#63b3a6", bottom: "#337066", wing: "#4b9588", wingDark: "#3c7d72", tail: "#42857a", nose: "#234f48", accent: "#ffe08a" },
+    { top: "#b49ac9", bottom: "#6b5484", wing: "#947bb0", wingDark: "#7d6496", tail: "#856da0", nose: "#45355a", accent: "#f4d7e8" }
+  ];
+  function spawnPlane(delay) {
+    var cfg = STAGES[stage - 1];
+    var fromLeft = Math.random() < 0.5;
+    return {
+      colors: PLANE_COLORS[Math.floor(Math.random() * PLANE_COLORS.length)],
+      x: fromLeft ? -70 : W + 70,
+      y: 120 + Math.random() * 70,
+      baseY: 115 + Math.random() * 75,
+      dir: fromLeft ? 1 : -1,
+      speed: cfg.speed * (0.85 + Math.random() * 0.35),
+      phase: Math.random() * Math.PI * 2,
+      bombTimer: 1.2 + Math.random() * 1.6,
+      respawn: delay || 0,
+      prop: 0
+    };
+  }
+  function startStage(n, keepScore, repair) {
+    stage = n;
+    if (!keepScore) { score = 0; cityHp = 3; kills = 0; }
+    if (repair && cityHp < 3) cityHp += 1;
+    timeLeft = STAGE_TIME;
+    planes = []; shells = []; bombs = []; particles = []; floaters = [];
+    ship.x = W / 2; ship.cooldown = 0; ship.stun = 0; ship.shake = 0;
+    makeClouds();
+    var count = STAGES[stage - 1].planes;
+    for (var i = 0; i < count; i++) {
+      var p = spawnPlane(0);
+      p.colors = PLANE_COLORS[i % PLANE_COLORS.length];
+      p.x = (W / (count + 1)) * (i + 1) + (Math.random() * 60 - 30);
+      p.dir = i % 2 === 0 ? 1 : -1;
+      planes.push(p);
+    }
+    state = "playing";
+    overlay.hidden = true;
+    updateHud();
+  }
+  function showOverlay(title, bodyHtml, btnText) {
+    ovTitle.textContent = title;
+    ovBody.innerHTML = bodyHtml;
+    ovBtn.textContent = btnText;
+    overlay.hidden = false;
+  }
+  function endStage() {
+    if (stage >= 3) {
+      state = "victory";
+      beep(523, 0.18, "triangle", 0.09);
+      setTimeout(function () { beep(659, 0.18, "triangle", 0.09); }, 180);
+      setTimeout(function () { beep(784, 0.34, "triangle", 0.1); }, 360);
+      showOverlay("おめでとう！",
+        "<p>3つのステージすべてで街を守りきりました！</p>" +
+        "<p>撃墜 " + kills + " 機 ／ スコア <b>" + score + " 点</b></p>" +
+        "<p>横須賀の街に、今日も平和な夕暮れが戻りました。</p>" +
+        "<p class=\"homeNote\"><span id=\"homeCount\">6</span>秒後にAI工房へ戻ります</p>",
+        "AI工房に戻る");
+      startHomeCountdown();
+    } else {
+      state = "stageclear";
+      beep(659, 0.16, "triangle", 0.09);
+      setTimeout(function () { beep(880, 0.26, "triangle", 0.09); }, 160);
+      showOverlay("ステージ " + stage + " クリア！",
+        "<p>街を守りきりました。スコア <b>" + score + " 点</b></p>" +
+        "<p>街を少し修復して、次のステージへ。</p>" +
+        "<p>次は飛行機が <b>" + STAGES[stage].planes + " 機</b> 来ます！</p>",
+        "ステージ " + (stage + 1) + " へ");
+    }
+  }
+  function gameOver() {
+    state = "gameover";
+    noiseBurst(0.7, 0.16);
+    beep(196, 0.6, "sawtooth", 0.06, 65);
+    showOverlay("ゲームオーバー",
+      "<p>街が大きなダメージを受けてしまいました…</p>" +
+      "<p>ステージ " + stage + " ／ 撃墜 " + kills + " 機 ／ スコア <b>" + score + " 点</b></p>" +
+      "<p>雲の切れ間を狙って、また挑戦しにきてね。</p>" +
+      "<p class=\"homeNote\"><span id=\"homeCount\">6</span>秒後にAI工房へ戻ります</p>",
+      "AI工房に戻る");
+    startHomeCountdown();
+  }
+
+  // ---------- AI工房に戻る ----------
+  var HOME_URL = "/#mikasa";
+  var homeTimer = null, homeCount = 0;
+  function goHome() {
+    if (homeTimer) { clearInterval(homeTimer); homeTimer = null; }
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+      else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } catch (e) {}
+    setTimeout(function () { location.href = HOME_URL; }, 120);
+  }
+  function startHomeCountdown() {
+    homeCount = 6;
+    var el = document.getElementById("homeCount");
+    if (homeTimer) clearInterval(homeTimer);
+    homeTimer = setInterval(function () {
+      homeCount -= 1;
+      if (el) el.textContent = homeCount;
+      if (homeCount <= 0) goHome();
+    }, 1000);
+  }
+  function enterFullscreen() {
+    var el = document.documentElement;
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) return;
+      if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    } catch (e) {}
+  }
+
+  ovBtn.addEventListener("click", function () {
+    beep(440, 0.08, "triangle", 0.06);
+    if (state === "gameover" || state === "victory") { goHome(); return; }
+    if (state === "ready") enterFullscreen();
+    if (state === "stageclear") startStage(stage + 1, true, true);
+    else startStage(1, false, false);
+  });
+
+  // ---------- HUD ----------
+  function updateHud() {
+    hudStage.textContent = stage + " / 3";
+    var t = Math.max(0, Math.ceil(timeLeft));
+    hudTime.textContent = Math.floor(t / 60) + ":" + ("0" + (t % 60)).slice(-2);
+    hudTime.style.color = timeLeft <= 10 && state === "playing" ? "#ff9d7a" : "";
+    hudScore.textContent = score;
+    var html = "";
+    for (var i = 0; i < 3; i++) html += i < cityHp ? "●" : "<span class='lost'>●</span>";
+    cityPips.innerHTML = html;
+    cityPips.style.color = cityHp === 1 ? "#ff9d7a" : cityHp === 2 ? "#ffd97a" : "#7ee2a0";
+  }
+
+  // ---------- effects ----------
+  function explode(x, y, colors, n, power) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2;
+      var sp = (0.3 + Math.random() * 0.7) * (power || 180);
+      particles.push({
+        x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40,
+        life: 0.5 + Math.random() * 0.6, age: 0,
+        r: 3 + Math.random() * 7,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      });
+    }
+  }
+  function floater(x, y, text, color, size) {
+    floaters.push({ x: x, y: y, text: text, color: color || "#fff", size: size || 26, age: 0 });
+  }
+
+  // ---------- update ----------
+  function update(dt) {
+    elapsed += dt;
+    // clouds always drift (also behind overlays)
+    for (var ci = 0; ci < clouds.length; ci++) {
+      var c = clouds[ci];
+      c.x += c.v * dt;
+      if (c.x - c.half > W + 40) c.x = -c.half - 60;
+    }
+    // particles & floaters always animate
+    for (var i = particles.length - 1; i >= 0; i--) {
+      var pt = particles[i];
+      pt.age += dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 260 * dt;
+      if (pt.age > pt.life) particles.splice(i, 1);
+    }
+    for (var fi = floaters.length - 1; fi >= 0; fi--) {
+      floaters[fi].age += dt; floaters[fi].y -= 46 * dt;
+      if (floaters[fi].age > 1.15) floaters.splice(fi, 1);
+    }
+    if (state !== "playing") return;
+
+    timeLeft -= dt;
+    if (timeLeft <= 0) { timeLeft = 0; updateHud(); endStage(); return; }
+
+    // ship movement
+    var move = 0;
+    if (keys.left) move -= 1;
+    if (keys.right) move += 1;
+    if (touchX !== null) {
+      var diff = touchX - ship.x;
+      ship.x += Math.max(-560 * dt, Math.min(560 * dt, diff * 14 * dt));
+      if (Math.abs(diff) > 4) ship.dir = diff > 0 ? 1 : -1;
+    } else if (move !== 0) {
+      ship.x += move * 430 * dt;
+      ship.dir = move;
+    }
+    ship.x = Math.max(112, Math.min(W - 112, ship.x));
+    if (ship.cooldown > 0) ship.cooldown -= dt;
+    if (ship.stun > 0) ship.stun -= dt;
+    if (ship.shake > 0) ship.shake -= dt;
+
+    // firing
+    if (keys.fire && ship.cooldown <= 0 && ship.stun <= 0) {
+      ship.cooldown = 0.27;
+      shells.push({ x: ship.x, y: 732, vy: -760 });
+      explode(ship.x, 726, ["#ffe9b0", "#ffb52e"], 4, 70);
+      beep(880, 0.09, "square", 0.035, 320);
+    }
+
+    // planes
+    var cfg = STAGES[stage - 1];
+    for (var pi = 0; pi < planes.length; pi++) {
+      var p = planes[pi];
+      if (p.respawn > 0) { p.respawn -= dt; if (p.respawn <= 0) planes[pi] = spawnPlane(0); continue; }
+      p.prop += dt * 40;
+      p.x += p.dir * p.speed * dt;
+      p.y = p.baseY + Math.sin(elapsed * 0.9 + p.phase) * 52;
+      if (p.x > W + 80) { p.dir = -1; p.baseY = 105 + Math.random() * 85; }
+      if (p.x < -80) { p.dir = 1; p.baseY = 105 + Math.random() * 85; }
+      p.bombTimer -= dt;
+      if (p.bombTimer <= 0 && p.x > 30 && p.x < W - 30) {
+        p.bombTimer = cfg.bombMin + Math.random() * (cfg.bombMax - cfg.bombMin);
+        bombs.push({ x: p.x, y: p.y + 16, vx: p.dir * p.speed * 0.35, vy: 60 });
+        beep(1200, 0.35, "sine", 0.02, 500);
+      }
+    }
+
+    // shells
+    for (var si = shells.length - 1; si >= 0; si--) {
+      var s = shells[si];
+      s.y += s.vy * dt;
+      if (s.y < -20) { shells.splice(si, 1); continue; }
+      // cloud blocks the shell
+      if (s.y > CLOUD_TOP - 10 && s.y < CLOUD_BOTTOM + 25 && shellHitsCloud(s)) {
+        explode(s.x, s.y, ["#ffffff", "#dbe7f2"], 7, 60);
+        floater(s.x, s.y - 14, "雲に遮られた", "#cfe0f0", 17);
+        shells.splice(si, 1);
+        continue;
+      }
+      var consumed = false;
+      // shell vs bomb
+      for (var bi = bombs.length - 1; bi >= 0; bi--) {
+        var b = bombs[bi];
+        if (Math.abs(s.x - b.x) < 20 && Math.abs(s.y - b.y) < 26) {
+          explode(b.x, b.y, ["#ffd97a", "#ff8a3d", "#fff"], 16, 200);
+          score += 30;
+          floater(b.x, b.y - 22, "+30", "#ffd97a", 24);
+          noiseBurst(0.25, 0.09);
+          bombs.splice(bi, 1);
+          consumed = true;
+          break;
+        }
+      }
+      if (consumed) { shells.splice(si, 1); continue; }
+      // shell vs plane
+      for (var pj = 0; pj < planes.length; pj++) {
+        var pl = planes[pj];
+        if (pl.respawn > 0) continue;
+        if (Math.abs(s.x - pl.x) < 52 && Math.abs(s.y - pl.y) < 24) {
+          var throughCloudGap = pl.y <= CLOUD_BOTTOM; // plane behind the cloud layer
+          var pts = throughCloudGap ? 150 : 100;
+          score += pts;
+          kills += 1;
+          explode(pl.x, pl.y, ["#ffd97a", "#ff8a3d", "#e23b2e", "#fff"], 30, 260);
+          if (throughCloudGap) floater(pl.x, pl.y - 34, "雲の切れ間命中 +" + pts, "#8ef0c8", 27);
+          else floater(pl.x, pl.y - 34, "+" + pts, "#ffd97a", 27);
+          noiseBurst(0.4, 0.13);
+          beep(throughCloudGap ? 1320 : 990, 0.16, "triangle", 0.07);
+          pl.respawn = 1.4;
+          pl.x = -999;
+          consumed = true;
+          break;
+        }
+      }
+      if (consumed) shells.splice(si, 1);
+    }
+
+    // bombs
+    for (var bj = bombs.length - 1; bj >= 0; bj--) {
+      var bm = bombs[bj];
+      bm.vy += 340 * dt;
+      bm.x += bm.vx * dt;
+      bm.y += bm.vy * dt;
+      // Mikasa blocks the bomb with her hull
+      if (Math.abs(bm.x - ship.x) < 102 && bm.y > 778 && bm.y < 848) {
+        explode(bm.x, bm.y, ["#ffd97a", "#ff8a3d", "#9fb4c8"], 22, 230);
+        ship.stun = 0.9; ship.shake = 0.45;
+        floater(ship.x, 692, "三笠が受け止めた！", "#a8d8ff", 24);
+        noiseBurst(0.35, 0.12);
+        bombs.splice(bj, 1);
+        continue;
+      }
+      // bomb reaches the city
+      if (bm.y >= 822) {
+        explode(bm.x, 812, ["#ffd97a", "#ff8a3d", "#e23b2e", "#666"], 34, 280);
+        cityHp -= 1;
+        ship.shake = 0.5;
+        noiseBurst(0.55, 0.16);
+        beep(150, 0.4, "sawtooth", 0.07, 60);
+        bombs.splice(bj, 1);
+        if (cityHp <= 0) { cityHp = 0; updateHud(); gameOver(); return; }
+        floater(Math.max(90, Math.min(W - 90, bm.x)), 640, "街に命中！ あと" + cityHp + "回", "#ff9d7a", 27);
+        continue;
+      }
+      if (bm.x < -30 || bm.x > W + 30) bombs.splice(bj, 1);
+    }
+    updateHud();
+  }
+
+  // ---------- drawing ----------
+  var buildings = [];
+  (function () {
+    var x = -10, seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    while (x < W + 20) {
+      var bw = 44 + rnd() * 52, bh = 90 + rnd() * 150;
+      var wins = [];
+      for (var wy = 14; wy < bh - 12; wy += 20)
+        for (var wx = 8; wx < bw - 10; wx += 16)
+          if (rnd() < 0.55) wins.push({ x: wx, y: wy, on: rnd() < 0.8 });
+      buildings.push({ x: x, w: bw, h: bh, wins: wins, roof: rnd() < 0.4 });
+      x += bw + 4 + rnd() * 10;
+    }
+  })();
+  var stars = [];
+  for (var sti = 0; sti < 70; sti++)
+    stars.push({ x: Math.random() * W, y: Math.random() * 420, r: Math.random() * 1.6 + 0.4, tw: Math.random() * 6 });
+
+  function drawSky() {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#0d2242");
+    g.addColorStop(0.45, "#274b74");
+    g.addColorStop(0.72, "#7d6a7e");
+    g.addColorStop(0.88, "#d98a5a");
+    g.addColorStop(1, "#e8a06a");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    // stars
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      ctx.globalAlpha = 0.35 + 0.35 * Math.sin(elapsed * 1.6 + s.tw);
+      ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // setting sun
+    var sg = ctx.createRadialGradient(585, 655, 8, 585, 655, 120);
+    sg.addColorStop(0, "rgba(255,214,140,.95)");
+    sg.addColorStop(0.35, "rgba(255,170,90,.55)");
+    sg.addColorStop(1, "rgba(255,150,80,0)");
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(585, 655, 120, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffd98c";
+    ctx.beginPath(); ctx.arc(585, 655, 34, 0, Math.PI * 2); ctx.fill();
+    // distant hills
+    ctx.fillStyle = "rgba(38,58,86,.75)";
+    ctx.beginPath();
+    ctx.moveTo(0, 760);
+    ctx.quadraticCurveTo(140, 665, 300, 735);
+    ctx.quadraticCurveTo(470, 800, 720, 710);
+    ctx.lineTo(720, 840); ctx.lineTo(0, 840); ctx.closePath(); ctx.fill();
+  }
+
+  function drawCity() {
+    var base = 828;
+    var damage = 3 - cityHp; // 0 intact, 1, 2, 3 destroyed
+    for (var i = 0; i < buildings.length; i++) {
+      var b = buildings[i];
+      var h = b.h;
+      // damaged skyline: some buildings shortened / tilted tops
+      if (damage >= 1 && i % 4 === 1) h = b.h * 0.72;
+      if (damage >= 2 && i % 3 === 0) h = b.h * 0.5;
+      if (damage >= 3) h = b.h * 0.38;
+      ctx.fillStyle = "#1b2c44";
+      ctx.fillRect(b.x, base - h, b.w, h);
+      if (b.roof && damage === 0) {
+        ctx.beginPath();
+        ctx.moveTo(b.x - 3, base - h);
+        ctx.lineTo(b.x + b.w / 2, base - h - 18);
+        ctx.lineTo(b.x + b.w + 3, base - h);
+        ctx.closePath(); ctx.fill();
+      }
+      // windows
+      for (var j = 0; j < b.wins.length; j++) {
+        var w = b.wins[j];
+        if (w.y > h - 14) continue;
+        var lit = w.on && damage < 3 && !(damage >= 2 && (i + j) % 3 === 0);
+        ctx.fillStyle = lit ? "rgba(255,205,110,.92)" : "rgba(90,115,145,.5)";
+        ctx.fillRect(b.x + w.x, base - h + w.y, 7, 10);
+      }
+    }
+    // fires & smoke when damaged
+    if (damage >= 1) {
+      var spots = damage === 1 ? [180] : damage === 2 ? [150, 470] : [120, 360, 580];
+      for (var k = 0; k < spots.length; k++) {
+        var fx = spots[k], fy = 800;
+        for (var f = 0; f < 5; f++) {
+          var fl = 16 + Math.sin(elapsed * 11 + f * 2.1 + k) * 7;
+          ctx.fillStyle = f % 2 ? "rgba(255,140,50,.85)" : "rgba(255,90,40,.8)";
+          ctx.beginPath();
+          ctx.ellipse(fx + (f - 2) * 13, fy - fl / 2, 9, fl, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "rgba(60,60,70,.35)";
+        for (var sm = 0; sm < 3; sm++) {
+          var sy = fy - 50 - sm * 42 - ((elapsed * 22 + sm * 30) % 26);
+          ctx.beginPath();
+          ctx.ellipse(fx + Math.sin(elapsed + sm) * 10 + sm * 8, sy, 20 + sm * 9, 13 + sm * 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    // ground strip
+    ctx.fillStyle = "#142338";
+    ctx.fillRect(0, base, W, 14);
+  }
+
+  function drawSea() {
+    var g = ctx.createLinearGradient(0, 828, 0, H);
+    g.addColorStop(0, "#1d4e6e");
+    g.addColorStop(1, "#0d2c46");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 838, W, H - 838);
+    ctx.strokeStyle = "rgba(170,220,245,.45)";
+    ctx.lineWidth = 2.5;
+    for (var row = 0; row < 3; row++) {
+      ctx.beginPath();
+      for (var x = 0; x <= W; x += 12) {
+        var y = 852 + row * 18 + Math.sin(x / 46 + elapsed * 2.2 + row * 1.7) * 3.5;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+  }
+
+  function drawShip() {
+    var bob = Math.sin(elapsed * 1.8) * 3;
+    var shakeX = ship.shake > 0 ? (Math.random() - 0.5) * 10 * ship.shake * 2 : 0;
+    ctx.save();
+    ctx.translate(ship.x + shakeX, 815 + bob);
+    ctx.scale(ship.dir * 0.8133, 0.64);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    var hullDark = "#141d28", hullMid = "#263444", steel = "#5d6d7e";
+    var steelLight = "#8b99a8", deckWood = "#9a7b55", dark = "#10161f";
+    var brass = "#c8a86a";
+
+    // funnel smoke (behind the ship)
+    for (var sm = 0; sm < 4; sm++) {
+      var sy = -128 - sm * 17 - ((elapsed * 24 + sm * 15) % 14);
+      ctx.fillStyle = "rgba(205,214,224," + (0.30 - sm * 0.055) + ")";
+      ctx.beginPath();
+      ctx.ellipse(-20 - sm * 10, sy, 11 + sm * 6, 7 + sm * 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(20 - sm * 10, sy - 5, 10 + sm * 6, 7 + sm * 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // wake and bow foam
+    ctx.strokeStyle = "rgba(220,242,252,.55)";
+    ctx.lineWidth = 3;
+    for (var wk = 0; wk < 3; wk++) {
+      ctx.beginPath();
+      ctx.ellipse(-118 - wk * 16, 45 + wk * 3, 26 + wk * 13, 4.5, 0, 0.15, Math.PI - 0.15);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(235,248,255,.8)";
+    for (var bf = 0; bf < 5; bf++) {
+      ctx.beginPath();
+      ctx.ellipse(112 + bf * 7, 43 + Math.sin(elapsed * 7 + bf) * 2, 9 - bf, 3.2, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // rigging (behind masts and funnels)
+    ctx.strokeStyle = "rgba(16,22,31,.72)";
+    ctx.lineWidth = 1.6;
+    var rig = [
+      [60, -136, 134, -14], [60, -136, 20, -104], [60, -112, 96, -24],
+      [-60, -136, -126, -16], [-60, -136, -20, -104], [-60, -112, -96, -24],
+      [60, -136, -60, -136], [60, -104, -60, -104]
+    ];
+    for (var ri = 0; ri < rig.length; ri++) {
+      ctx.beginPath();
+      ctx.moveTo(rig[ri][0], rig[ri][1]);
+      ctx.lineTo(rig[ri][2], rig[ri][3]);
+      ctx.stroke();
+    }
+
+    // hull: long pre-dreadnought hull with a pointed ram bow (+x) and rounded stern
+    function hullPath() {
+      ctx.beginPath();
+      ctx.moveTo(-126, -15);
+      ctx.quadraticCurveTo(-70, -21, 0, -20);
+      ctx.quadraticCurveTo(78, -20, 116, -16);
+      ctx.quadraticCurveTo(134, -13, 140, -4);      // bow point
+      ctx.quadraticCurveTo(128, 18, 104, 34);       // bow stem curving under
+      ctx.quadraticCurveTo(70, 47, 20, 48);
+      ctx.lineTo(-76, 48);
+      ctx.quadraticCurveTo(-116, 46, -124, 24);
+      ctx.quadraticCurveTo(-129, 2, -126, -15);
+      ctx.closePath();
+    }
+    var hg = ctx.createLinearGradient(0, -22, 0, 50);
+    hg.addColorStop(0, hullMid);
+    hg.addColorStop(0.45, hullDark);
+    hg.addColorStop(1, "#0b1119");
+    hullPath();
+    ctx.fillStyle = hg;
+    ctx.fill();
+    ctx.save();
+    hullPath();
+    ctx.clip();
+    ctx.fillStyle = "#6e2a20";                       // red-brown below the waterline
+    ctx.fillRect(-142, 33, 284, 18);
+    ctx.fillStyle = brass;                           // sheer stripe
+    ctx.fillRect(-142, -13, 284, 3);
+    ctx.fillStyle = "rgba(255,255,255,.10)";
+    ctx.fillRect(-142, -9, 284, 5);
+    ctx.restore();
+    hullPath();
+    ctx.strokeStyle = "rgba(0,0,0,.55)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // casemate secondary guns along the hull side
+    var casemates = [-62, -34, -6, 22, 50];
+    for (var ci2 = 0; ci2 < casemates.length; ci2++) {
+      var cx = casemates[ci2];
+      ctx.fillStyle = "#0d141e";
+      ctx.beginPath();
+      ctx.moveTo(cx - 11, -4); ctx.lineTo(cx + 11, -4);
+      ctx.lineTo(cx + 9, 14); ctx.lineTo(cx - 9, 14);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(120,140,160,.55)";
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      ctx.fillStyle = "#39485a";
+      ctx.beginPath(); ctx.arc(cx, 5, 5.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#05080c";
+      ctx.beginPath(); ctx.arc(cx, 5, 2.6, 0, Math.PI * 2); ctx.fill();
+    }
+    // portholes, two rows
+    ctx.fillStyle = "rgba(255,224,160,.92)";
+    for (var px = -104; px <= 96; px += 18) {
+      if (px > -26 && px < 26) continue; // keep the name clear
+      ctx.beginPath(); ctx.arc(px, 24, 2.7, 0, Math.PI * 2); ctx.fill();
+    }
+    for (var px2 = -96; px2 <= 88; px2 += 24) {
+      ctx.beginPath(); ctx.arc(px2, -7, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    // anchor at the bow
+    ctx.strokeStyle = "#05080c";
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(116, -6); ctx.lineTo(116, 12); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(107, 5); ctx.quadraticCurveTo(116, 17, 125, 5); ctx.stroke();
+    ctx.beginPath(); ctx.arc(116, -9, 3.4, 0, Math.PI * 2); ctx.stroke();
+
+    // wooden deck and railings fore and aft
+    ctx.fillStyle = deckWood;
+    ctx.fillRect(-122, -20, 244, 5);
+    ctx.strokeStyle = "rgba(20,28,38,.85)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-124, -29); ctx.lineTo(-112, -29); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(104, -29); ctx.lineTo(130, -24); ctx.stroke();
+    for (var rp = 0; rp < 4; rp++) {
+      ctx.beginPath(); ctx.moveTo(108 + rp * 7, -29 + rp); ctx.lineTo(108 + rp * 7, -20); ctx.stroke();
+    }
+
+    // central superstructure in stepped tiers
+    ctx.fillStyle = steel;
+    ctx.fillRect(-54, -44, 108, 25);
+    ctx.fillStyle = steelLight;
+    ctx.fillRect(-54, -44, 108, 5);
+    ctx.fillStyle = "#4b5a6b";
+    ctx.fillRect(-42, -62, 84, 19);
+    ctx.fillStyle = steelLight;
+    ctx.fillRect(-42, -62, 84, 4);
+    // rows of superstructure windows / doors
+    ctx.fillStyle = "rgba(175,208,232,.8)";
+    for (var wx = -46; wx <= 42; wx += 13) ctx.fillRect(wx, -37, 7, 9);
+    for (var wx2 = -34; wx2 <= 30; wx2 += 12) ctx.fillRect(wx2, -56, 6, 8);
+    // bridge with wing extensions and a window band
+    ctx.fillStyle = "#39485a";
+    ctx.fillRect(-50, -76, 100, 7);
+    ctx.fillRect(-34, -84, 68, 24);
+    ctx.fillStyle = steelLight;
+    ctx.fillRect(-36, -87, 72, 5);
+    ctx.fillStyle = "rgba(170,224,252,.98)";
+    for (var bw2 = -29; bw2 <= 24; bw2 += 11) ctx.fillRect(bw2, -80, 7, 9);
+    // searchlights on the bridge wings
+    ctx.fillStyle = "#d8e4ee";
+    ctx.beginPath(); ctx.arc(-46, -80, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(46, -80, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = dark; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(-46, -75); ctx.lineTo(-46, -69); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(46, -75); ctx.lineTo(46, -69); ctx.stroke();
+
+    // two funnels with caps and bands
+    function funnel(fx) {
+      var fg = ctx.createLinearGradient(fx - 11, 0, fx + 11, 0);
+      fg.addColorStop(0, "#46545f");
+      fg.addColorStop(0.5, "#232f3b");
+      fg.addColorStop(1, "#111922");
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.moveTo(fx - 11, -58);
+      ctx.lineTo(fx - 9, -114);
+      ctx.lineTo(fx + 9, -114);
+      ctx.lineTo(fx + 11, -58);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#05080c";
+      ctx.fillRect(fx - 10, -119, 20, 7);
+      ctx.fillStyle = brass;
+      ctx.fillRect(fx - 10, -106, 20, 3);
+      ctx.fillStyle = "rgba(255,255,255,.16)";
+      ctx.fillRect(fx - 6, -112, 4, 52);
+    }
+    funnel(-20);
+    funnel(20);
+
+    // ventilator cowls beside the funnels
+    function vent(vx) {
+      ctx.strokeStyle = steelLight;
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(vx, -58); ctx.lineTo(vx, -76); ctx.stroke();
+      ctx.fillStyle = steelLight;
+      ctx.beginPath(); ctx.ellipse(vx + 4, -79, 8, 6, -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = dark;
+      ctx.beginPath(); ctx.ellipse(vx + 8, -81, 4.5, 3.6, -0.5, 0, Math.PI * 2); ctx.fill();
+    }
+    vent(-38);
+    vent(38);
+
+    // ship's boats on davits between masts and funnels
+    function boat(bx) {
+      ctx.strokeStyle = dark; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(bx - 15, -62); ctx.lineTo(bx - 15, -50); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx + 15, -62); ctx.lineTo(bx + 15, -50); ctx.stroke();
+      ctx.fillStyle = "#a9b6c2";
+      ctx.beginPath();
+      ctx.moveTo(bx - 19, -52);
+      ctx.quadraticCurveTo(bx, -42, bx + 19, -52);
+      ctx.lineTo(bx + 14, -58);
+      ctx.lineTo(bx - 14, -58);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = deckWood;
+      ctx.fillRect(bx - 14, -59, 28, 3);
+    }
+    boat(-46);
+    boat(46);
+
+    // military masts with fighting tops, yards and signal halyards
+    function mast(mx) {
+      ctx.strokeStyle = dark;
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(mx, -18); ctx.lineTo(mx, -138); ctx.stroke();
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(mx - 8, -18); ctx.lineTo(mx, -84); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(mx + 8, -18); ctx.lineTo(mx, -84); ctx.stroke();
+      // fighting tops (platforms)
+      ctx.fillStyle = "#2c3947";
+      ctx.beginPath();
+      ctx.moveTo(mx - 15, -88); ctx.lineTo(mx + 15, -88);
+      ctx.lineTo(mx + 10, -79); ctx.lineTo(mx - 10, -79);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(mx - 12, -116); ctx.lineTo(mx + 12, -116);
+      ctx.lineTo(mx + 8, -108); ctx.lineTo(mx - 8, -108);
+      ctx.closePath(); ctx.fill();
+      // small guns / searchlight on the tops
+      ctx.fillStyle = "#d8e4ee";
+      ctx.beginPath(); ctx.arc(mx, -93, 4.4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(mx, -120); ctx.lineTo(mx + 13, -128); ctx.stroke();
+      // yards
+      ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.moveTo(mx - 24, -102); ctx.lineTo(mx + 24, -102); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(mx - 18, -130); ctx.lineTo(mx + 18, -130); ctx.stroke();
+    }
+    mast(-60);
+    mast(60);
+
+    // anti-aircraft mount amidships: this is the gun the player fires
+    ctx.fillStyle = "#2c3947";
+    ctx.beginPath();
+    ctx.moveTo(-13, -87); ctx.lineTo(13, -87); ctx.lineTo(9, -96); ctx.lineTo(-9, -96);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(-5, -94); ctx.lineTo(-5, -114); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(5, -94); ctx.lineTo(5, -114); ctx.stroke();
+    if (ship.cooldown > 0.2 && ship.stun <= 0) {
+      ctx.fillStyle = "rgba(255,205,90,.95)";
+      ctx.beginPath(); ctx.arc(0, -120, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,245,200,.95)";
+      ctx.beginPath(); ctx.arc(0, -120, 5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // fore and aft twin main turrets, barrels elevated outward
+    function turret(tx, out) {
+      // barbette
+      ctx.fillStyle = "#334252";
+      ctx.fillRect(tx - 24, -24, 48, 9);
+      // barrels first so the turret house overlaps their bases
+      ctx.strokeStyle = "#0c1219";
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(tx - 7, -30); ctx.lineTo(tx + out * 38, -78); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx + 7, -30); ctx.lineTo(tx + out * 50, -72); ctx.stroke();
+      ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(tx + out * 32, -70); ctx.lineTo(tx + out * 38, -78); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx + out * 44, -65); ctx.lineTo(tx + out * 50, -72); ctx.stroke();
+      // turret house
+      var tg = ctx.createLinearGradient(0, -48, 0, -18);
+      tg.addColorStop(0, "#6d7f90");
+      tg.addColorStop(1, "#3a4959");
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.moveTo(tx - 28, -18);
+      ctx.lineTo(tx - 24, -34);
+      ctx.quadraticCurveTo(tx - 22, -40, tx - 12, -41);
+      ctx.lineTo(tx + 14, -41);
+      ctx.quadraticCurveTo(tx + 26, -40, tx + 28, -32);
+      ctx.lineTo(tx + 27, -18);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(8,13,20,.6)";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      // sighting hoods on the roof
+      ctx.fillStyle = "#222e3b";
+      ctx.fillRect(tx - 14, -46, 9, 6);
+      ctx.fillRect(tx + 6, -46, 9, 6);
+      // rangefinder
+      ctx.strokeStyle = "#222e3b"; ctx.lineWidth = 3.4;
+      ctx.beginPath(); ctx.moveTo(tx - 18, -43); ctx.lineTo(tx + 20, -43); ctx.stroke();
+    }
+    turret(-92, -1);
+    turret(92, 1);
+
+    // ensign on the stern staff
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-124, -16); ctx.lineTo(-136, -62); ctx.stroke();
+    var wave = Math.sin(elapsed * 6) * 3;
+    ctx.fillStyle = "#f4f6f8";
+    ctx.beginPath();
+    ctx.moveTo(-136, -62);
+    ctx.quadraticCurveTo(-154, -60 + wave, -168, -54 + wave);
+    ctx.quadraticCurveTo(-154, -47, -133, -45);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(200,16,46,.75)";
+    ctx.lineWidth = 1.6;
+    for (var ray = 0; ray < 5; ray++) {
+      var ra = -0.9 + ray * 0.45;
+      ctx.beginPath();
+      ctx.moveTo(-148, -54 + wave * 0.5);
+      ctx.lineTo(-148 + Math.cos(ra + Math.PI) * 15, -54 + wave * 0.5 + Math.sin(ra) * 8);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#c8102e";
+    ctx.beginPath(); ctx.arc(-148, -54 + wave * 0.5, 4.6, 0, Math.PI * 2); ctx.fill();
+
+    // name on the hull (un-flip so the text reads correctly)
+    ctx.scale(ship.dir / 0.8133, 1 / 0.64); // undo flip + hull stretch for text
+    ctx.fillStyle = brass;
+    ctx.font = "bold 13px 'Hiragino Kaku Gothic ProN', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("三 笠", 0, 21);
+    ctx.restore();
+    // stun stars
+    if (ship.stun > 0) {
+      ctx.fillStyle = "#ffd97a";
+      ctx.font = "bold 20px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("★ ★ ★", ship.x, 700 + Math.sin(elapsed * 10) * 3);
+    }
+  }
+
+  function drawPlane(p) {
+    var col = p.colors || PLANE_COLORS[0];
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.scale(p.dir, 1);
+    // tail
+    ctx.fillStyle = col.tail;
+    ctx.beginPath();
+    ctx.moveTo(-38, -2); ctx.lineTo(-56, -22); ctx.lineTo(-44, -24); ctx.lineTo(-30, -8);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-40, 4); ctx.lineTo(-58, 14); ctx.lineTo(-46, 16); ctx.lineTo(-30, 8);
+    ctx.closePath(); ctx.fill();
+    // fuselage
+    var g = ctx.createLinearGradient(0, -14, 0, 14);
+    g.addColorStop(0, col.top); g.addColorStop(1, col.bottom);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 52, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // wing
+    ctx.fillStyle = col.wing;
+    ctx.beginPath();
+    ctx.moveTo(-6, 2); ctx.lineTo(16, 2); ctx.lineTo(30, 30); ctx.lineTo(6, 30);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = col.wingDark;
+    ctx.beginPath();
+    ctx.moveTo(-4, -4); ctx.lineTo(14, -4); ctx.lineTo(24, -26); ctx.lineTo(4, -26);
+    ctx.closePath(); ctx.fill();
+    // cockpit
+    ctx.fillStyle = "rgba(170,220,245,.95)";
+    ctx.beginPath(); ctx.ellipse(14, -11, 13, 7, 0, Math.PI, Math.PI * 2); ctx.fill();
+    // nose + propeller
+    ctx.fillStyle = col.nose;
+    ctx.beginPath(); ctx.ellipse(50, 0, 8, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(30,30,30,.75)"; ctx.lineWidth = 4; ctx.lineCap = "round";
+    var pa = Math.sin(p.prop) * 26;
+    ctx.beginPath(); ctx.moveTo(58, -pa); ctx.lineTo(58, pa); ctx.stroke();
+    // accent stripes (no roundel)
+    ctx.fillStyle = col.accent;
+    ctx.fillRect(-28, -3, 7, 9);
+    ctx.fillRect(-50, -20, 6, 14);
+    ctx.restore();
+  }
+
+  function drawClouds() {
+    for (var i = 0; i < clouds.length; i++) {
+      var c = clouds[i];
+      // soft shadow layer
+      ctx.fillStyle = "rgba(160,180,205,.55)";
+      for (var j = 0; j < c.puffs.length; j++) {
+        var p = c.puffs[j];
+        ctx.beginPath();
+        ctx.ellipse(c.x + p.dx, c.y + p.dy + 9, p.rx, p.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "rgba(248,251,255,.94)";
+      for (var k = 0; k < c.puffs.length; k++) {
+        var q = c.puffs[k];
+        ctx.beginPath();
+        ctx.ellipse(c.x + q.dx, c.y + q.dy, q.rx, q.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "rgba(255,255,255,.95)";
+      for (var m = 0; m < c.puffs.length; m++) {
+        var r = c.puffs[m];
+        ctx.beginPath();
+        ctx.ellipse(c.x + r.dx - r.rx * 0.18, c.y + r.dy - r.ry * 0.35, r.rx * 0.55, r.ry * 0.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    drawSky();
+    drawCity();
+    // planes are BEHIND the clouds
+    for (var i = 0; i < planes.length; i++)
+      if (planes[i].respawn <= 0) drawPlane(planes[i]);
+    // bombs
+    for (var bi = 0; bi < bombs.length; bi++) {
+      var b = bombs[bi];
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2 + Math.PI);
+      ctx.fillStyle = "#2b2f36";
+      ctx.beginPath(); ctx.ellipse(0, 0, 8, 15, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#454c57";
+      ctx.beginPath();
+      ctx.moveTo(-8, -12); ctx.lineTo(-15, -24); ctx.lineTo(-3, -18);
+      ctx.moveTo(8, -12); ctx.lineTo(15, -24); ctx.lineTo(3, -18);
+      ctx.fill();
+      ctx.fillStyle = "#c8102e";
+      ctx.fillRect(-8, 6, 16, 4);
+      ctx.restore();
+    }
+    // shells
+    for (var si = 0; si < shells.length; si++) {
+      var s = shells[si];
+      ctx.strokeStyle = "rgba(255,190,80,.55)"; ctx.lineWidth = 5; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(s.x, s.y + 26); ctx.lineTo(s.x, s.y + 4); ctx.stroke();
+      ctx.fillStyle = "#ffe9b0";
+      ctx.beginPath(); ctx.ellipse(s.x, s.y, 4.5, 9, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    // clouds in FRONT of planes (and shells vanish into them)
+    drawClouds();
+    drawSea();
+    drawShip();
+    // particles
+    for (var pi = 0; pi < particles.length; pi++) {
+      var pt = particles[pi];
+      ctx.globalAlpha = Math.max(0, 1 - pt.age / pt.life);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // floating score text
+    ctx.textAlign = "center";
+    for (var fi = 0; fi < floaters.length; fi++) {
+      var f = floaters[fi];
+      ctx.globalAlpha = Math.max(0, 1 - f.age / 1.15);
+      ctx.font = "800 " + f.size + "px 'Hiragino Kaku Gothic ProN', sans-serif";
+      ctx.lineWidth = 5; ctx.strokeStyle = "rgba(8,18,32,.8)";
+      ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+    }
+    ctx.globalAlpha = 1;
+    // low-time banner
+    if (state === "playing" && timeLeft <= 10) {
+      ctx.font = "800 30px 'Hiragino Kaku Gothic ProN', sans-serif";
+      ctx.fillStyle = "rgba(255,217,122,.95)";
+      ctx.fillText("あと " + Math.ceil(timeLeft) + " 秒、守りきれ！", W / 2, 262);
+    }
+  }
+
+  // ---------- main loop ----------
+  var last = null;
+  function frame(ts) {
+    if (last === null) last = ts;
+    var dt = Math.min(0.05, (ts - last) / 1000);
+    last = ts;
+    if (state !== "paused") update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  makeClouds();
+  // preview planes behind the start overlay
+  planes = [spawnPlane(0)];
+  planes[0].x = 220;
+  updateHud();
+  requestAnimationFrame(frame);
+
+  // ---------- input ----------
+  function bindHold(el, prop) {
+    function on(e) { e.preventDefault(); keys[prop] = true; el.classList.add("held"); }
+    function off(e) { if (e) e.preventDefault(); keys[prop] = false; el.classList.remove("held"); }
+    el.addEventListener("pointerdown", on);
+    el.addEventListener("pointerup", off);
+    el.addEventListener("pointerleave", off);
+    el.addEventListener("pointercancel", off);
+    el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  }
+  bindHold(document.getElementById("leftBtn"), "left");
+  bindHold(document.getElementById("rightBtn"), "right");
+  bindHold(document.getElementById("fireBtn"), "fire");
+
+  function canvasPos(e) {
+    var r = canvas.getBoundingClientRect();
+    return (e.clientX - r.left) / r.width * W;
+  }
+  canvas.addEventListener("pointerdown", function (e) {
+    if (state !== "playing") return;
+    e.preventDefault();
+    touchX = canvasPos(e);
+    keys.fire = true;
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (touchX !== null) touchX = canvasPos(e);
+  });
+  function endTouch() {
+    touchX = null;
+    if (!document.getElementById("fireBtn").classList.contains("held")) keys.fire = false;
+  }
+  canvas.addEventListener("pointerup", endTouch);
+  canvas.addEventListener("pointercancel", endTouch);
+  canvas.addEventListener("pointerleave", endTouch);
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") { keys.left = true; e.preventDefault(); }
+    if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") { keys.right = true; e.preventDefault(); }
+    if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") { keys.fire = true; e.preventDefault(); }
+    if ((e.key === "Enter" || e.key === " ") && state !== "playing" && state !== "paused" && !overlay.hidden) {
+      ovBtn.click();
+    }
+  });
+  document.addEventListener("keyup", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+    if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+    if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") keys.fire = false;
+  });
+
+  var pauseBtn = document.getElementById("pauseBtn");
+  function setPaused(p) {
+    if (p && state === "playing") { state = "paused"; pauseBtn.textContent = "再開する"; }
+    else if (!p && state === "paused") { state = "playing"; pauseBtn.textContent = "一時停止"; last = null; }
+  }
+  pauseBtn.addEventListener("click", function () { setPaused(state === "playing"); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) setPaused(true);
+  });
+
+  var soundBtn = document.getElementById("soundBtn");
+  soundBtn.addEventListener("click", function () {
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? "音：ON" : "音：OFF";
+    if (soundOn) beep(660, 0.1, "triangle", 0.06);
+  });
+})();
+</script>
+</body>
+</html>
