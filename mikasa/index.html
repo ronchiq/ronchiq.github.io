@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
 <title>戦艦三笠 街を守れ！</title>
@@ -101,6 +101,13 @@
   .homeLink{position:fixed;top:max(8px,env(safe-area-inset-top,0px));left:8px;z-index:50;background:rgba(10,22,38,.85);color:#ffd97a;border:1px solid #ffd97a;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;text-decoration:none}
   .homeNote{color:#ffd97a;font-weight:700}
   body{padding-top:30px}
+  /* 長押しでコピー・検索・選択メニューが出ないように */
+  html, body, .wrap, canvas, button, .overlay, .controls, .bar, .legend, .hud {
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+  }
+  canvas, .controls, .ctlBtn, .bigBtn, .smallBtn { touch-action: none; }
+  img { -webkit-user-drag: none; }
 </style>
 </head>
 <body>
@@ -1253,6 +1260,20 @@
     soundBtn.textContent = soundOn ? "音：ON" : "音：OFF";
     if (soundOn) beep(660, 0.1, "triangle", 0.06);
   });
+})();
+</script>
+<script>
+/* 長押しメニュー・文字選択・ダブルタップ拡大を止める */
+(function(){
+  function stop(e){ e.preventDefault(); }
+  document.addEventListener("contextmenu", stop, {passive:false});
+  document.addEventListener("selectstart", stop, {passive:false});
+  document.addEventListener("dragstart", stop, {passive:false});
+  var last=0;
+  document.addEventListener("touchend", function(e){
+    var now=Date.now(); if(now-last<350 && e.target.tagName!=="A") e.preventDefault(); last=now;
+  }, {passive:false});
+  document.addEventListener("gesturestart", stop, {passive:false});
 })();
 </script>
 </body>
