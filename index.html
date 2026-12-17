@@ -81,7 +81,9 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;heigh
 nav a{color:#e4e6ea;text-decoration:none;font-size:13px;margin-left:20px;font-weight:700}
 nav a:hover{color:var(--yellow)}
 .navcta{background:var(--yellow);color:var(--ink)!important;padding:8px 16px;border-radius:999px}
-@media(max-width:720px){nav a:not(.navcta){display:none}}
+@media(max-width:720px){nav a:not(.navcta):not(.langsw){display:none}}
+nav a.langsw{border:1.5px solid rgba(255,255,255,.6);padding:5px 11px;border-radius:999px;font-size:12px;letter-spacing:.04em}
+@media(max-width:720px){nav a.langsw{margin-left:0;margin-right:8px}}
 
 /* ===== hero ===== */
 .hero{position:relative;background:var(--ink);color:#fff;overflow:hidden;padding-top:62px}
@@ -350,6 +352,7 @@ footer{background:var(--ink);color:#8a909a;text-align:center;font-size:12px;padd
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal,.hero h1 span{opacity:1;transform:none}}
 </style>
+<link rel="alternate" hreflang="ja" href="https://ronchiq.github.io/"><link rel="alternate" hreflang="en" href="https://ronchiq.github.io/en/">
 </head>
 <body>
 
@@ -357,6 +360,7 @@ footer{background:var(--ink);color:#8a909a;text-align:center;font-size:12px;padd
   <div class="wrap">
     <a class="logo display" href="#top">junjun<b>×</b>AI工房</a>
     <nav>
+      <a class="langsw" id="langsw" href="/en/" hreflang="en" lang="en">EN</a>
       <a href="#works">つくったもの</a>
       <a href="#service">できること</a>
       <a href="#case">制作実例</a>
@@ -896,6 +900,18 @@ var NEWS = [
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.15});
     els.forEach(function(el){io.observe(el);});
   } else { els.forEach(function(el){el.classList.add('in');}); }
+})();
+</script>
+<script>
+/* 日本語⇔English 切り替え（見ていたコーナーのまま移動） */
+(function(){
+  var a=document.getElementById("langsw"); if(!a) return;
+  a.addEventListener("click",function(e){
+    var secs=document.querySelectorAll("section[id]"), id="";
+    for(var i=0;i<secs.length;i++){ if(secs[i].getBoundingClientRect().top<=90) id=secs[i].id; }
+    if(window.scrollY<200) id="";
+    e.preventDefault(); location.href=a.getAttribute("href")+(id?"#"+id:"");
+  });
 })();
 </script>
 </body>
