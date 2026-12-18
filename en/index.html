@@ -137,6 +137,10 @@ html[lang=en] .hero .herohead h1{white-space:normal;font-size:clamp(24px,5.6vw,6
 
 
 /* ===== opening video ===== */
+.op-replay{position:absolute;top:72px;right:14px;z-index:5;display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:999px;border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.35);color:#fff;font-size:12px;font-weight:900;text-decoration:none;letter-spacing:.02em}
+.op-replay:hover{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
+@media(max-width:720px){.op-replay{top:70px;right:8px;font-size:11px;padding:6px 10px}.hero .herohead{padding-top:50px!important}}
+
 #op{display:none}
 html.op-on #op{display:block;position:fixed;inset:0;z-index:9999;background:#000;transition:opacity .6s ease}
 html.op-on body{overflow:hidden}
@@ -467,7 +471,7 @@ footer{background:var(--ink);color:#8a909a;text-align:center;font-size:12px;padd
   }
   function finish(zoom){
     if(done) return; done=true;
-    try{localStorage.setItem('aikoubou_op_seen','1')}catch(e){}
+    try{localStorage.setItem('aikoubou_op_seen','1')}catch(e){} try{if(location.search.indexOf('op=1')>-1)history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
     var els=[].filter.call(document.body.children,function(e){return e!==op&&!/^(SCRIPT|STYLE|LINK|NOSCRIPT)$/.test(e.tagName)});
     var m=zoom?mascotRect():null;
     if(m){
@@ -504,6 +508,7 @@ footer{background:var(--ink);color:#8a909a;text-align:center;font-size:12px;padd
 </div>
 </header>
 <div class="hero" id="top">
+<a class="op-replay" href="/en/?op=1" aria-label="Watch opening">▶ Watch opening</a>
 <div class="wrap herohead">
   <span class="badge"><i></i>Yokosuka · Age 54 · Zero coding experience</span>
   <h1 class="display"><span>An old guy </span><span class="y">builds it </span><span>with AI.</span></h1>
