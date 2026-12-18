@@ -134,6 +134,21 @@ img,video{max-width:100%;display:block}
 .hero .wrap.hero-main{min-height:0;padding-top:20px}
 html[lang=en] .hero .herohead h1{white-space:normal;font-size:clamp(24px,5.6vw,64px)}
 
+
+/* ===== opening video ===== */
+#op{display:none}
+html.op-on #op{display:block;position:fixed;inset:0;z-index:9999;background:#000;transition:opacity .6s ease}
+html.op-on body{overflow:hidden}
+html.op-on .mascot .m-char{animation:none}
+html.op-on .mascot .m-bubble{opacity:0;pointer-events:none}
+#op video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+@media (min-aspect-ratio:7/10){#op video{object-fit:contain}}
+#op .op-btn{position:absolute;z-index:2;border:2px solid rgba(255,255,255,.85);background:rgba(0,0,0,.45);color:#fff;font:900 14px/1 system-ui,sans-serif;letter-spacing:.06em;padding:11px 16px;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#op .op-skip{top:max(16px,env(safe-area-inset-top));right:16px}
+#op .op-snd{bottom:max(18px,env(safe-area-inset-bottom));left:16px}
+#op.fade{opacity:0;pointer-events:none}
+html.op-zoom,html.op-zoom body{background:var(--ink)!important;overflow:hidden}
+
 /* ===== header ===== */
 header{position:fixed;inset:0 0 auto 0;z-index:50;transition:background .3s}
 header.solid{background:rgba(18,19,23,.92);backdrop-filter:blur(8px)}
@@ -415,8 +430,65 @@ footer{background:var(--ink);color:#8a909a;text-align:center;font-size:12px;padd
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reveal,.hero h1 span{opacity:1;transform:none}}
 </style>
 <link rel="alternate" hreflang="ja" href="https://ronchiq.github.io/"><link rel="alternate" hreflang="en" href="https://ronchiq.github.io/en/">
+<script>/* opening: 初回だけ */(function(){try{var q=location.search.indexOf('op=1')>-1;var seen=localStorage.getItem('aikoubou_op_seen');var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(q||(!seen&&!rm)){document.documentElement.classList.add('op-on');if('scrollRestoration' in history)history.scrollRestoration='manual';}}catch(e){}})();</script>
 </head>
 <body>
+<div id="op" aria-label="オープニング動画">
+  <video id="opVideo" muted playsinline webkit-playsinline preload="auto" poster="/video/opening_poster.jpg">
+    <source src="/video/opening.webm" type="video/webm">
+    <source src="/video/opening.mp4" type="video/mp4">
+  </video>
+  <button class="op-btn op-skip" id="opSkip" type="button">SKIP ▶▶</button>
+  <button class="op-btn op-snd" id="opSnd" type="button">🔊 音を出す</button>
+</div>
+<script>
+/* オープニング：音なし自動再生 → 終わったら右下のキャラにズームした状態から引いてページへ */
+(function(){
+  var html=document.documentElement; if(!html.classList.contains('op-on')) return;
+  var op=document.getElementById('op'), v=document.getElementById('opVideo'), done=false;
+  var CH={x:178/720,y:455/1280,w:355/720,h:799/1280};   /* 動画の最後の絵の中のキャラの位置 */
+  try{scrollTo(0,0)}catch(e){}
+  document.getElementById('opSnd').addEventListener('click',function(){v.muted=!v.muted; this.textContent=v.muted?"\ud83d\udd0a \u97f3\u3092\u51fa\u3059":"\ud83d\udd07 \u97f3\u3092\u6d88\u3059"; if(v.paused) v.play().catch(function(){});});
+  document.getElementById('opSkip').addEventListener('click',function(){finish(false)});
+  v.addEventListener('ended',function(){finish(true)});
+  var started=false; v.addEventListener('playing',function(){started=true});
+  var p=v.play(); if(p&&p.catch) p.catch(function(){finish(false)});
+  setTimeout(function(){ if(!started) finish(false) },6000);
+  function videoRect(){
+    var W=innerWidth,H=innerHeight,cover=(W/H)<0.7, s=cover?Math.max(W/540,H/960):Math.min(W/540,H/960);
+    var w=540*s,h=960*s; return {x:(W-w)/2,y:(H-h)/2,w:w,h:h};
+  }
+  function mascotRect(){
+    var img=document.getElementById('heroChar2'); if(!img||!img.naturalWidth) return null;
+    var r=img.getBoundingClientRect(), a=img.naturalWidth/img.naturalHeight, w,h;
+    if(r.width/r.height>a){h=r.height;w=h*a}else{w=r.width;h=w/a}
+    return {x:r.left+(r.width-w)/2,y:r.bottom-h,w:w,h:h};
+  }
+  function finish(zoom){
+    if(done) return; done=true;
+    try{localStorage.setItem('aikoubou_op_seen','1')}catch(e){}
+    var els=[].filter.call(document.body.children,function(e){return e!==op&&!/^(SCRIPT|STYLE|LINK|NOSCRIPT)$/.test(e.tagName)});
+    var m=zoom?mascotRect():null;
+    if(m){
+      var vr=videoRect(), c={x:vr.x+CH.x*vr.w,y:vr.y+CH.y*vr.h,w:CH.w*vr.w,h:CH.h*vr.h};
+      var s=c.h/m.h, tx=(c.x+c.w/2)-s*(m.x+m.w/2), ty=c.y-s*m.y;
+      els.forEach(function(e){var r=e.getBoundingClientRect(); e.style.transition='none'; e.style.transformOrigin='0 0';
+        e.style.transform='matrix('+s+',0,0,'+s+','+(tx+r.left*(s-1))+','+(ty+r.top*(s-1))+')';});
+      html.classList.add('op-zoom'); void document.body.offsetWidth;
+    }
+    op.classList.add('fade');
+    setTimeout(function(){
+      html.classList.remove('op-on');
+      if(m){
+        els.forEach(function(e){e.style.transition='transform 2.6s cubic-bezier(.45,0,.2,1)'; e.style.transform='matrix(1,0,0,1,0,0)';});
+        setTimeout(function(){els.forEach(function(e){e.style.transition='';e.style.transform='';e.style.transformOrigin='';}); html.classList.remove('op-zoom'); op.remove();},2700);
+      } else op.remove();
+      try{v.pause()}catch(e){}
+    }, m?650:450);
+  }
+})();
+</script>
+
 
 <header id="hdr">
   <div class="wrap">
