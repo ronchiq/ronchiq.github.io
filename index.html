@@ -135,6 +135,18 @@ img,video{max-width:100%;display:block}
 html[lang=en] .hero .herohead h1{white-space:normal;font-size:clamp(24px,5.6vw,64px)}
 
 
+
+/* ===== ダーツ使い方動画（全画面） ===== */
+#htv{display:none;position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.92);align-items:center;justify-content:center}
+#htv.on{display:flex}
+#htv{transition:opacity .8s ease}
+#htv.fade{opacity:0}
+html.htv-on body{overflow:hidden}
+html.htv-on .mascot{display:none}
+#htv video{max-height:88vh;max-width:94vw;aspect-ratio:9/16;border-radius:14px;background:#000}
+#htv .htv-btn{position:absolute;z-index:2;border:2px solid rgba(255,255,255,.85);background:rgba(0,0,0,.45);color:#fff;font:900 14px/1 system-ui,sans-serif;letter-spacing:.06em;padding:11px 16px;border-radius:999px;cursor:pointer}
+#htv .htv-close{top:14px;right:14px}
+#htv .htv-snd{bottom:18px;left:50%;transform:translateX(-50%)}
 /* ===== opening video ===== */
 .op-replay{position:absolute;top:72px;right:14px;z-index:5;display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:999px;border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.35);color:#fff;font-size:12px;font-weight:900;text-decoration:none;letter-spacing:.02em}
 .op-replay:hover{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
@@ -665,15 +677,7 @@ footer{background:var(--ink);color:#8a909a;text-align:center;font-size:12px;padd
         <div class="links">
           <a href="/darts/">販売ページを見る →</a>
           <a href="https://darts-1day.pages.dev/#/new" target="_blank" rel="noopener">無料デモを試す</a>
-        </div>
-        <div class="howto" data-howto="darts">
-          <div class="ht-box" style="background-image:url(img/slides/darts.jpg)">
-            <video muted playsinline webkit-playsinline preload="none" poster="video/howto_darts_poster.jpg" data-src="video/howto_darts.mp4" aria-label="ダーツ大会アプリの使い方動画（はじめは音なし）"></video>
-            <button type="button" class="ht-play" aria-label="使い方動画を見る"><span>▶ 動画を見る</span></button>
-            <div class="ht-cap" data-caps=""></div>
-          </div>
-          <button type="button" class="ht-replay" aria-label="ダーツ大会アプリの使い方動画の音を切り替える" data-on="🔊 音を出す" data-off="🔇 音を消す">🔊 音を出す</button>
-          <ol class="ht-fallback"><li>参加者はQRコードを読むだけでエントリー</li><li>人数がそろうと組み合わせを自動で発表</li><li>結果画面を撮ると、AIが勝敗を読み取って速報</li></ol>
+          <a href="#darts" data-htv-open>▶ 動画を見る</a>
         </div>
       </div>
     </div>
@@ -1191,6 +1195,48 @@ var NEWS = [
     v.addEventListener('click',toggle); v.style.cursor='pointer';
     v.addEventListener('volumechange',label); label();
     cap.textContent=caps[0]||'';
+  });
+})();
+</script>
+<div id="htv" role="dialog" aria-label="ダーツ大会アプリの使い方動画">
+  <video id="htvVideo" playsinline webkit-playsinline preload="none" poster="video/howto_darts_poster.jpg"></video>
+  <button class="htv-btn htv-close" id="htvClose" type="button">閉じる ✕</button>
+  <button class="htv-btn htv-snd" id="htvSnd" type="button">🔇 音を消す</button>
+</div>
+<script>
+/* ダーツ使い方動画：初めての人はスライドのダーツをタップしたら全画面で再生→閉じるとダーツの欄。2回目以降は「▶ 動画を見る」で全画面再生 */
+(function(){
+  var box=document.getElementById('htv'), v=document.getElementById('htvVideo'), snd=document.getElementById('htvSnd'), KEY='howto_seen_darts';
+  if(!box) return;
+  function seen(){ try{ return !!localStorage.getItem(KEY); }catch(e){ return false; } }
+  function mark(){ try{ localStorage.setItem(KEY,'1'); }catch(e){} }
+  function label(){ snd.textContent = v.muted ? '🔊 音を出す' : '🔇 音を消す'; }
+  function open(){
+    mark(); if(!v.src) v.src='video/howto_darts.mp4';
+    box.classList.remove('fade'); box.classList.add('on'); document.documentElement.classList.add('htv-on');
+    v.currentTime=0; v.muted=false; label();
+    var p=v.play(); if(p&&p.catch) p.catch(function(){ v.muted=true; label(); v.play().catch(function(){}); });
+  }
+  var fading=false;
+  function close(){
+    if(fading || !box.classList.contains('on')) return; fading=true;
+    var d=document.getElementById('darts'); if(d) d.scrollIntoView({block:'start'});
+    box.classList.add('fade');   /* 終わりはフェードアウトしてホームページへ */
+    setTimeout(function(){ v.pause(); box.classList.remove('on','fade'); document.documentElement.classList.remove('htv-on'); fading=false; },800);
+  }
+  snd.addEventListener('click',function(e){ e.stopPropagation(); v.muted=!v.muted; label(); });
+  document.getElementById('htvClose').addEventListener('click',close);
+  v.addEventListener('ended',close);
+  v.addEventListener('error',close);
+  box.addEventListener('click',function(e){ if(e.target===box) close(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && box.classList.contains('on')) close(); });
+  /* 初めて：スライドのダーツをタップ */
+  document.querySelectorAll('.scard[href="#darts"]').forEach(function(a){
+    a.addEventListener('click',function(){ if(!seen()){ open(); } });
+  });
+  /* いつでも：「▶ 動画を見る」 */
+  document.querySelectorAll('[data-htv-open]').forEach(function(a){
+    a.addEventListener('click',function(e){ e.preventDefault(); open(); });
   });
 })();
 </script>
