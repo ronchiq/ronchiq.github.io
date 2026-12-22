@@ -516,7 +516,7 @@ footer{background:var(--ink);color:#8a909a;text-align:center;font-size:12px;padd
 <div class="slider" aria-label="MENU | WHAT I MADE">
   <div class="wrap" style="display:block;min-height:0;padding-top:0;padding-bottom:0">
     <div class="stitle">MENU | WHAT I MADE</div>
-    <div class="strack" id="strack"><a class="scard" href="#darts" style="--sc:#4aa3ff" aria-label="Go to Darts Tournament App"><img src="/img/slides/darts.jpg" alt="" loading="lazy"><span class="stag">¥500 / event</span><span class="sgo">→</span><span class="sbody"><span class="sname">Darts Tournament App</span><span class="sdesc">Run a one-day tournament from one phone</span></span></a><a class="scard" href="#tsumeshogi" style="--sc:#ff5c8a" aria-label="Go to Life Is a Tsume-Shogi Puzzle"><img src="/img/slides/tsumeshogi.jpg" alt="" loading="lazy"><span class="stag">Free to play</span><span class="sgo">→</span><span class="sbody"><span class="sname">Life Is a Tsume-Shogi Puzzle</span><span class="sdesc">A novel game about "dark part-time jobs"</span></span></a><a class="scard" href="#kyodoko" style="--sc:#1fc7a3" aria-label="Go to Kyodoko Yokosuka"><img src="/img/slides/kyodoko.jpg" alt="" loading="lazy"><span class="stag">Free</span><span class="sgo">→</span><span class="sbody"><span class="sname">Kyodoko Yokosuka</span><span class="sdesc">Yokosuka events on a map</span></span></a><a class="scard" href="#honuholi" style="--sc:#ffd60a" aria-label="Go to HONUHOLI"><img src="/img/slides/honuholi.jpg" alt="" loading="lazy"><span class="stag">From ¥3,000</span><span class="sgo">→</span><span class="sbody"><span class="sname">HONUHOLI</span><span class="sdesc">Custom laser-engraved goods</span></span></a><a class="scard" href="#mikasa" style="--sc:#ffd97a" aria-label="Go to Battleship Mikasa"><img src="/img/slides/mikasa.jpg" alt="" loading="lazy"><span class="stag">Free to play</span><span class="sgo">→</span><span class="sbody"><span class="sname">Battleship Mikasa</span><span class="sdesc">A tap-to-play mini-game</span></span></a><a class="scard" href="#service" style="--sc:#e3262f" aria-label="Go to Website Design"><img src="/img/slides/homepage.jpg" alt="" loading="lazy"><span class="stag">From ¥9,800</span><span class="sgo">→</span><span class="sbody"><span class="sname">Website Design</span><span class="sdesc">A page for your shop</span></span></a></div>
+    <div class="strack" id="strack"><a class="scard" href="#darts" style="--sc:#4aa3ff" aria-label="Go to Darts Tournament App"><img src="/img/slides/darts.jpg" alt="" loading="lazy"><span class="stag">Campaign: 1st ¥500</span><span class="sgo">→</span><span class="sbody"><span class="sname">Darts Tournament App</span><span class="sdesc">Run a one-day tournament from one phone</span></span></a><a class="scard" href="#tsumeshogi" style="--sc:#ff5c8a" aria-label="Go to Life Is a Tsume-Shogi Puzzle"><img src="/img/slides/tsumeshogi.jpg" alt="" loading="lazy"><span class="stag">Free to play</span><span class="sgo">→</span><span class="sbody"><span class="sname">Life Is a Tsume-Shogi Puzzle</span><span class="sdesc">A novel game about "dark part-time jobs"</span></span></a><a class="scard" href="#kyodoko" style="--sc:#1fc7a3" aria-label="Go to Kyodoko Yokosuka"><img src="/img/slides/kyodoko.jpg" alt="" loading="lazy"><span class="stag">Free</span><span class="sgo">→</span><span class="sbody"><span class="sname">Kyodoko Yokosuka</span><span class="sdesc">Yokosuka events on a map</span></span></a><a class="scard" href="#honuholi" style="--sc:#ffd60a" aria-label="Go to HONUHOLI"><img src="/img/slides/honuholi.jpg" alt="" loading="lazy"><span class="stag">From ¥3,000</span><span class="sgo">→</span><span class="sbody"><span class="sname">HONUHOLI</span><span class="sdesc">Custom laser-engraved goods</span></span></a><a class="scard" href="#mikasa" style="--sc:#ffd97a" aria-label="Go to Battleship Mikasa"><img src="/img/slides/mikasa.jpg" alt="" loading="lazy"><span class="stag">Free to play</span><span class="sgo">→</span><span class="sbody"><span class="sname">Battleship Mikasa</span><span class="sdesc">A tap-to-play mini-game</span></span></a><a class="scard" href="#service" style="--sc:#e3262f" aria-label="Go to Website Design"><img src="/img/slides/homepage.jpg" alt="" loading="lazy"><span class="stag">From ¥9,800</span><span class="sgo">→</span><span class="sbody"><span class="sname">Website Design</span><span class="sdesc">A page for your shop</span></span></a></div>
     <div class="sdots" id="sdots"></div>
   </div>
 </div>
@@ -630,7 +630,7 @@ footer{background:var(--ink);color:#8a909a;text-align:center;font-size:12px;padd
 <li>Awards ceremony, titles and result cards. Japanese / English</li>
 <li>Pay by PayPal or card and get your code instantly</li>
 </ul>
-<div class="price">¥500<small> per tournament (tax incl., monitor price) — about ¥63 each for 8 players</small></div>
+<div class="price">¥500<small> for your 1st tournament (tax incl., campaign price; ¥700 from the 2nd) — about ¥63 each for 8 players</small></div>
 <div class="links"><a href="/darts/en/">See the sales page →</a>
 <a href="https://darts-1day.pages.dev/#/new" rel="noopener" target="_blank">Try the free demo</a></div>
 </div>
@@ -1056,13 +1056,17 @@ var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"
 <script>
 /* キャラ（右下）：スライドに合わせてしゃべる。絵は /img/mascot.png を差し替えるだけ */
 (function(){
-  var M={"hello": "Hi! I'll show you <b>what we've made</b>. Tap a slide below!", "go": "Take a look →", "slides": ["🎯 <b>Darts Tournament App</b>! Run a one-day event from one phone. ¥500 per event", "♟ <b>Life Is a Tsume-Shogi Puzzle</b> — a novel game about \"dark part-time jobs\". <b>Free</b> to play!", "📍 <b>Kyodoko Yokosuka</b> shows Yokosuka's events on a map", "🔖 <b>HONUHOLI</b> — custom engraved logos and QR codes. From ¥3,000", "🚢 A <b>Battleship Mikasa</b> mini-game! Tap to play right away", "🏠 I can build a <b>website</b> for your shop, too. From ¥9,800 for now"], "idle": ["Just ask \"Can you make this?\" — <b>consultation is free</b>", "This page was <b>made by asking AI</b> ✨"], "close": "Close", "char": "Character (tap to talk)"};
+  var M={"hello": "Hi! I'll show you <b>what we've made</b>. Tap a slide below!", "go": "Take a look →", "slides": ["🎯 <b>Darts Tournament App</b>! Run a one-day event from one phone. ¥500 for your 1st event", "♟ <b>Life Is a Tsume-Shogi Puzzle</b> — a novel game about \"dark part-time jobs\". <b>Free</b> to play!", "📍 <b>Kyodoko Yokosuka</b> shows Yokosuka's events on a map", "🔖 <b>HONUHOLI</b> — custom engraved logos and QR codes. From ¥3,000", "🚢 A <b>Battleship Mikasa</b> mini-game! Tap to play right away", "🏠 I can build a <b>website</b> for your shop, too. From ¥9,800 for now"], "idle": ["Just ask \"Can you make this?\" — <b>consultation is free</b>", "This page was <b>made by asking AI</b> ✨"], "close": "Close", "char": "Character (tap to talk)"};
   var HREF=["#darts","#tsumeshogi","#kyodoko","#honuholi","#mikasa","#service"];
   var MASCOT_VIDEO="";   /* オープニング動画ができたら、例："/img/opening.mp4" */
   var box=document.getElementById("mascot"), bub=document.getElementById("mBubble"), tx=document.getElementById("mText"), gobtn=document.getElementById("mGo"), ch=document.getElementById("mChar");
   if(!box) return;
   var closed=false, idleI=0, sliderSeen=false;
-  function say(html,href){ if(closed) return; tx.innerHTML=html; bub.setAttribute("href",href||"#works"); gobtn.style.display=href?"block":"none"; bub.classList.remove("hide"); }
+  function say(html,href,go){ if(closed) return; tx.innerHTML=html; bub.setAttribute("href",href||"#works"); gobtn.textContent=go||M.go; gobtn.style.display=href?"block":"none"; bub.classList.remove("hide"); }
+  /* 下までスクロールして上に戻り始めたら「トップに戻る？」と声をかける */
+  var TOP={msg:"Want to go back up? <b>Back to the top?</b>",go:"↑ Back to top"}, lastY=scrollY, upAt=0;
+  addEventListener("scroll",function(){ var y=scrollY; if(y<lastY-30){ if(y>innerHeight*1.5) upAt=Date.now(); lastY=y; } else if(y>lastY){ lastY=y; } },{passive:true});
+  bub.addEventListener("click",function(e){ if(bub.getAttribute("href")==="#top" && !e.target.closest(".m-close")){ e.preventDefault(); scrollTo({top:0,behavior:"smooth"}); upAt=0; } });
   document.getElementById("mClose").addEventListener("click",function(e){ e.preventDefault(); e.stopPropagation(); closed=true; bub.classList.add("hide"); });
   ch.addEventListener("click",function(){ closed=false; idleI=(idleI+1)%M.idle.length; say(M.idle[idleI],"#contact"); });
   var dots=document.getElementById("sdots"), slider=document.querySelector(".slider");
@@ -1072,7 +1076,8 @@ var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"
     if(!slider) return;
     var r=slider.getBoundingClientRect(), vis=r.top<innerHeight*0.9 && r.bottom>60;
     if(vis){ sliderSeen=true; var c=current(); if(c!==last && c>=0){ last=c; say(M.slides[c],HREF[c]); } }
-    else if(last!==-1){ last=-1; say(sliderSeen?M.idle[idleI]:M.hello, sliderSeen?"#contact":"#works"); }
+    else if(upAt && Date.now()-upAt<6000 && scrollY>innerHeight*1.5){ if(last!==-3){ last=-3; say(TOP.msg,"#top",TOP.go); } }
+    else if(last!==-1 && !(last===-3 && scrollY>innerHeight*1.5)){ last=-1; say(sliderSeen?M.idle[idleI]:M.hello, sliderSeen?"#contact":"#works"); }
   },400);
   if(MASCOT_VIDEO){ var v=document.createElement("video"); v.src=MASCOT_VIDEO; v.muted=true; v.autoplay=true; v.playsInline=true; v.setAttribute("playsinline",""); v.addEventListener("ended",function(){v.remove();}); ch.appendChild(v); }
 })();
