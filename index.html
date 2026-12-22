@@ -166,6 +166,10 @@ html.op-zoom,html.op-zoom body{background:var(--ink)!important;overflow:hidden}
 .howto .ht-replay:hover{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
 .howto.no-video .ht-replay{display:none}
 .howto .ht-cap:empty{display:none}
+.howto .ht-play{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.35);border:0;cursor:pointer;z-index:2}
+.howto .ht-play span{padding:12px 22px;border-radius:999px;background:var(--yellow);color:var(--ink);font-size:16px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.howto.show-play .ht-play{display:flex}
+.howto.no-video .ht-play{display:none}
 
 /* ===== header ===== */
 header{position:fixed;inset:0 0 auto 0;z-index:50;transition:background .3s}
@@ -665,9 +669,10 @@ footer{background:var(--ink);color:#8a909a;text-align:center;font-size:12px;padd
         <div class="howto" data-howto="darts">
           <div class="ht-box" style="background-image:url(img/slides/darts.jpg)">
             <video muted playsinline webkit-playsinline preload="none" poster="video/howto_darts_poster.jpg" data-src="video/howto_darts.mp4" aria-label="ダーツ大会アプリの使い方動画（はじめは音なし）"></video>
+            <button type="button" class="ht-play" aria-label="使い方動画を見る"><span>▶ 動画を見る</span></button>
             <div class="ht-cap" data-caps=""></div>
           </div>
-          <button type="button" class="ht-replay" aria-label="ダーツ大会アプリの使い方動画を音ありで最初から見る">🔊 音ありで見る</button>
+          <button type="button" class="ht-replay" aria-label="ダーツ大会アプリの使い方動画の音を切り替える" data-on="🔊 音を出す" data-off="🔇 音を消す">🔊 音を出す</button>
           <ol class="ht-fallback"><li>参加者はQRコードを読むだけでエントリー</li><li>人数がそろうと組み合わせを自動で発表</li><li>結果画面を撮ると、AIが勝敗を読み取って速報</li></ol>
         </div>
       </div>
@@ -1164,11 +1169,27 @@ var NEWS = [
     v.addEventListener('error',fail);
     v.addEventListener('timeupdate',function(){ if(!v.duration) return; var i=Math.min(caps.length-1,Math.floor(v.currentTime/v.duration*caps.length)); cap.textContent=caps[i]; });
     function playMuted(){ load(); v.muted=true; var p=v.play(); if(p&&p.catch) p.catch(function(){}); }
-    if('IntersectionObserver' in window){
-      var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ if(!h.dataset.played){ h.dataset.played=1; playMuted(); } } else if(!v.paused){ v.pause(); } }); },{threshold:.5});
+    /* 自動再生は最初の1回だけ。2回目以降と、見終わったあとは「▶ 動画を見る」をタップで再生 */
+    var KEY='howto_seen_'+(h.getAttribute('data-howto')||''), seen=false;
+    try{ seen=!!localStorage.getItem(KEY); }catch(e){}
+    var play=h.querySelector('.ht-play');
+    function showPlay(){ if(play) h.classList.add('show-play'); }
+    function watch(){ load(); h.classList.remove('show-play'); v.muted=false; if(v.ended) v.currentTime=0; var p=v.play(); if(p&&p.catch) p.catch(function(){ v.muted=true; v.play(); }); }
+    if(play) play.addEventListener('click',watch);
+    v.addEventListener('ended',showPlay);
+    v.addEventListener('play',function(){ h.classList.remove('show-play'); });
+    if(seen){ showPlay(); }
+    else if('IntersectionObserver' in window){
+      var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ if(!h.dataset.played){ h.dataset.played=1; try{localStorage.setItem(KEY,'1');}catch(x){} playMuted(); } } else if(!v.paused){ v.pause(); } }); },{threshold:.5});
       io.observe(h);
     } else { playMuted(); }
-    btn.addEventListener('click',function(){ load(); v.muted=false; v.currentTime=0; var p=v.play(); if(p&&p.catch) p.catch(function(){ v.muted=true; v.play(); }); });
+    /* オープニングと同じ：タップで音のオン・オフをその場で切り替え（止まっていたら再生） */
+    var ON=btn.getAttribute('data-on')||'🔊 音を出す', OFF=btn.getAttribute('data-off')||'🔇 音を消す';
+    function label(){ btn.textContent = v.muted ? ON : OFF; }
+    function toggle(){ load(); var wantSound=v.muted; v.muted=!wantSound; if(v.ended) v.currentTime=0; if(v.paused){ var p=v.play(); if(p&&p.catch) p.catch(function(){ v.muted=true; label(); v.play(); }); } label(); }
+    btn.addEventListener('click',toggle);
+    v.addEventListener('click',toggle); v.style.cursor='pointer';
+    v.addEventListener('volumechange',label); label();
     cap.textContent=caps[0]||'';
   });
 })();
