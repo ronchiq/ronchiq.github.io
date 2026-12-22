@@ -153,6 +153,20 @@ html.op-on .mascot .m-bubble{opacity:0;pointer-events:none}
 #op.fade{opacity:0;pointer-events:none}
 html.op-zoom,html.op-zoom body{background:var(--ink)!important;overflow:hidden}
 
+
+/* ===== how-to video (each WORKS corner) ===== */
+.howto{margin-top:18px;max-width:340px}
+.howto .ht-box{position:relative;aspect-ratio:9/16;max-height:520px;border-radius:18px;overflow:hidden;background:#000 center/cover no-repeat;border:2px solid rgba(255,255,255,.15)}
+.howto video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.howto .ht-cap{position:absolute;left:8px;right:8px;bottom:10px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;font-weight:700;line-height:1.5;text-align:center}
+.howto .ht-fallback{display:none;margin:10px 0 0;padding-left:1.2em;font-size:14px;line-height:1.7}
+.howto.no-video .ht-fallback{display:block}
+.howto.no-video video{display:none}
+.howto .ht-replay{margin-top:10px;display:inline-flex;align-items:center;gap:4px;padding:8px 14px;border-radius:999px;border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.35);color:#fff;font-size:13px;font-weight:900;cursor:pointer;letter-spacing:.02em}
+.howto .ht-replay:hover{background:var(--yellow);color:var(--ink);border-color:var(--yellow)}
+.howto.no-video .ht-replay{display:none}
+.howto .ht-cap:empty{display:none}
+
 /* ===== header ===== */
 header{position:fixed;inset:0 0 auto 0;z-index:50;transition:background .3s}
 header.solid{background:rgba(18,19,23,.92);backdrop-filter:blur(8px)}
@@ -519,7 +533,7 @@ footer{background:var(--ink);color:#8a909a;text-align:center;font-size:12px;padd
 <div class="slider" aria-label="MENU｜つくったもの">
   <div class="wrap" style="display:block;min-height:0;padding-top:0;padding-bottom:0">
     <div class="stitle">MENU｜つくったもの</div>
-    <div class="strack" id="strack"><a class="scard" href="#darts" style="--sc:#4aa3ff" aria-label="ダーツ大会アプリの紹介へ"><img src="/img/slides/darts.jpg" alt="" loading="lazy"><span class="stag">1大会500円</span><span class="sgo">→</span><span class="sbody"><span class="sname">ダーツ大会アプリ</span><span class="sdesc">スマホ1台で1日大会を運営</span></span></a><a class="scard" href="#tsumeshogi" style="--sc:#ff5c8a" aria-label="人生は詰将棋の紹介へ"><img src="/img/slides/tsumeshogi.jpg" alt="" loading="lazy"><span class="stag">無料で遊べる</span><span class="sgo">→</span><span class="sbody"><span class="sname">人生は詰将棋</span><span class="sdesc">闇バイトの怖さを体験するノベルゲーム</span></span></a><a class="scard" href="#kyodoko" style="--sc:#1fc7a3" aria-label="今日どこ横須賀？の紹介へ"><img src="/img/slides/kyodoko.jpg" alt="" loading="lazy"><span class="stag">無料</span><span class="sgo">→</span><span class="sbody"><span class="sname">今日どこ横須賀？</span><span class="sdesc">横須賀のイベントが地図でわかる</span></span></a><a class="scard" href="#honuholi" style="--sc:#ffd60a" aria-label="HONUHOLIの紹介へ"><img src="/img/slides/honuholi.jpg" alt="" loading="lazy"><span class="stag">3,000円〜</span><span class="sgo">→</span><span class="sbody"><span class="sname">HONUHOLI</span><span class="sdesc">レーザー彫刻のオーダー品</span></span></a><a class="scard" href="#mikasa" style="--sc:#ffd97a" aria-label="戦艦三笠 街を守れ！の紹介へ"><img src="/img/slides/mikasa.jpg" alt="" loading="lazy"><span class="stag">無料で遊べる</span><span class="sgo">→</span><span class="sbody"><span class="sname">戦艦三笠 街を守れ！</span><span class="sdesc">タップで遊べるミニゲーム</span></span></a><a class="scard" href="#service" style="--sc:#e3262f" aria-label="ホームページ作成の紹介へ"><img src="/img/slides/homepage.jpg" alt="" loading="lazy"><span class="stag">9,800円〜</span><span class="sgo">→</span><span class="sbody"><span class="sname">ホームページ作成</span><span class="sdesc">あなたのお店のページを作ります</span></span></a></div>
+    <div class="strack" id="strack"><a class="scard" href="#darts" style="--sc:#4aa3ff" aria-label="ダーツ大会アプリの紹介へ"><img src="/img/slides/darts.jpg" alt="" loading="lazy"><span class="stag">キャンペーン中 初回500円</span><span class="sgo">→</span><span class="sbody"><span class="sname">ダーツ大会アプリ</span><span class="sdesc">スマホ1台で1日大会を運営</span></span></a><a class="scard" href="#tsumeshogi" style="--sc:#ff5c8a" aria-label="人生は詰将棋の紹介へ"><img src="/img/slides/tsumeshogi.jpg" alt="" loading="lazy"><span class="stag">無料で遊べる</span><span class="sgo">→</span><span class="sbody"><span class="sname">人生は詰将棋</span><span class="sdesc">闇バイトの怖さを体験するノベルゲーム</span></span></a><a class="scard" href="#kyodoko" style="--sc:#1fc7a3" aria-label="今日どこ横須賀？の紹介へ"><img src="/img/slides/kyodoko.jpg" alt="" loading="lazy"><span class="stag">無料</span><span class="sgo">→</span><span class="sbody"><span class="sname">今日どこ横須賀？</span><span class="sdesc">横須賀のイベントが地図でわかる</span></span></a><a class="scard" href="#honuholi" style="--sc:#ffd60a" aria-label="HONUHOLIの紹介へ"><img src="/img/slides/honuholi.jpg" alt="" loading="lazy"><span class="stag">3,000円〜</span><span class="sgo">→</span><span class="sbody"><span class="sname">HONUHOLI</span><span class="sdesc">レーザー彫刻のオーダー品</span></span></a><a class="scard" href="#mikasa" style="--sc:#ffd97a" aria-label="戦艦三笠 街を守れ！の紹介へ"><img src="/img/slides/mikasa.jpg" alt="" loading="lazy"><span class="stag">無料で遊べる</span><span class="sgo">→</span><span class="sbody"><span class="sname">戦艦三笠 街を守れ！</span><span class="sdesc">タップで遊べるミニゲーム</span></span></a><a class="scard" href="#service" style="--sc:#e3262f" aria-label="ホームページ作成の紹介へ"><img src="/img/slides/homepage.jpg" alt="" loading="lazy"><span class="stag">9,800円〜</span><span class="sgo">→</span><span class="sbody"><span class="sname">ホームページ作成</span><span class="sdesc">あなたのお店のページを作ります</span></span></a></div>
     <div class="sdots" id="sdots"></div>
   </div>
 </div>
@@ -643,10 +657,18 @@ footer{background:var(--ink);color:#8a909a;text-align:center;font-size:12px;padd
           <li>表彰式・称号・結果カードまで。日本語／英語に対応</li>
           <li>PayPal・カードで買うと、すぐ発行コードが出る</li>
         </ul>
-        <div class="price">¥500<small>／1大会（税込・モニター価格）8人なら1人約63円</small></div>
+        <div class="price">¥500<small>／1大会（税込・キャンペーンにつき初回限定）8人なら1人約63円</small></div><p style="font-size:12px;opacity:.8;margin-top:4px">※2回目からは、同じコードで1大会700円です</p>
         <div class="links">
           <a href="/darts/">販売ページを見る →</a>
           <a href="https://darts-1day.pages.dev/#/new" target="_blank" rel="noopener">無料デモを試す</a>
+        </div>
+        <div class="howto" data-howto="darts">
+          <div class="ht-box" style="background-image:url(img/slides/darts.jpg)">
+            <video muted playsinline webkit-playsinline preload="none" poster="video/howto_darts_poster.jpg" data-src="video/howto_darts.mp4" aria-label="ダーツ大会アプリの使い方動画（はじめは音なし）"></video>
+            <div class="ht-cap" data-caps=""></div>
+          </div>
+          <button type="button" class="ht-replay" aria-label="ダーツ大会アプリの使い方動画を音ありで最初から見る">🔊 音ありで見る</button>
+          <ol class="ht-fallback"><li>参加者はQRコードを読むだけでエントリー</li><li>人数がそろうと組み合わせを自動で発表</li><li>結果画面を撮ると、AIが勝敗を読み取って速報</li></ol>
         </div>
       </div>
     </div>
@@ -1105,13 +1127,17 @@ var NEWS = [
 <script>
 /* キャラ（右下）：スライドに合わせてしゃべる。絵は /img/mascot.png を差し替えるだけ */
 (function(){
-  var M={"hello": "やあ！<b>ここでつくったもの</b>を紹介するよ。下のスライドをタップしてみて！", "go": "見てみる →", "slides": ["🎯 <b>ダーツ大会アプリ</b>！スマホ1台で1日大会が回せる。1大会500円だよ", "♟ <b>人生は詰将棋</b>。闇バイトの怖さを体験するノベルゲーム。<b>無料</b>で遊べる！", "📍 <b>今日どこ横須賀？</b> 横須賀のイベントが地図でわかるよ", "🔖 <b>HONUHOLI</b>。ロゴとQRを彫るオーダー品。3,000円〜", "🚢 <b>戦艦三笠</b>のミニゲーム！タップですぐ遊べるよ", "🏠 あなたのお店の<b>ホームページ</b>も作るよ。今だけ9,800円〜"], "idle": ["「こんなの作れる？」って気軽に聞いてね！<b>相談は無料</b>だよ", "このページも<b>AIに頼んで</b>作ったんだ ✨"], "close": "閉じる", "char": "キャラクター（タップで話す）"};
+  var M={"hello": "やあ！<b>ここでつくったもの</b>を紹介するよ。下のスライドをタップしてみて！", "go": "見てみる →", "slides": ["🎯 <b>ダーツ大会アプリ</b>！スマホ1台で1日大会が回せる。今なら初回500円だよ", "♟ <b>人生は詰将棋</b>。闇バイトの怖さを体験するノベルゲーム。<b>無料</b>で遊べる！", "📍 <b>今日どこ横須賀？</b> 横須賀のイベントが地図でわかるよ", "🔖 <b>HONUHOLI</b>。ロゴとQRを彫るオーダー品。3,000円〜", "🚢 <b>戦艦三笠</b>のミニゲーム！タップですぐ遊べるよ", "🏠 あなたのお店の<b>ホームページ</b>も作るよ。今だけ9,800円〜"], "idle": ["「こんなの作れる？」って気軽に聞いてね！<b>相談は無料</b>だよ", "このページも<b>AIに頼んで</b>作ったんだ ✨"], "close": "閉じる", "char": "キャラクター（タップで話す）"};
   var HREF=["#darts","#tsumeshogi","#kyodoko","#honuholi","#mikasa","#service"];
   var MASCOT_VIDEO="";   /* オープニング動画ができたら、例："/img/opening.mp4" */
   var box=document.getElementById("mascot"), bub=document.getElementById("mBubble"), tx=document.getElementById("mText"), gobtn=document.getElementById("mGo"), ch=document.getElementById("mChar");
   if(!box) return;
   var closed=false, idleI=0, sliderSeen=false;
-  function say(html,href){ if(closed) return; tx.innerHTML=html; bub.setAttribute("href",href||"#works"); gobtn.style.display=href?"block":"none"; bub.classList.remove("hide"); }
+  function say(html,href,go){ if(closed) return; tx.innerHTML=html; bub.setAttribute("href",href||"#works"); gobtn.textContent=go||M.go; gobtn.style.display=href?"block":"none"; bub.classList.remove("hide"); }
+  /* 下までスクロールして上に戻り始めたら「トップに戻る？」と声をかける */
+  var TOP={msg:"上に戻りたい？<b>トップに戻る？</b>",go:"↑ トップへ戻る"}, lastY=scrollY, upAt=0;
+  addEventListener("scroll",function(){ var y=scrollY; if(y<lastY-30){ if(y>innerHeight*1.5) upAt=Date.now(); lastY=y; } else if(y>lastY){ lastY=y; } },{passive:true});
+  bub.addEventListener("click",function(e){ if(bub.getAttribute("href")==="#top" && !e.target.closest(".m-close")){ e.preventDefault(); scrollTo({top:0,behavior:"smooth"}); upAt=0; } });
   document.getElementById("mClose").addEventListener("click",function(e){ e.preventDefault(); e.stopPropagation(); closed=true; bub.classList.add("hide"); });
   ch.addEventListener("click",function(){ closed=false; idleI=(idleI+1)%M.idle.length; say(M.idle[idleI],"#contact"); });
   var dots=document.getElementById("sdots"), slider=document.querySelector(".slider");
@@ -1121,9 +1147,30 @@ var NEWS = [
     if(!slider) return;
     var r=slider.getBoundingClientRect(), vis=r.top<innerHeight*0.9 && r.bottom>60;
     if(vis){ sliderSeen=true; var c=current(); if(c!==last && c>=0){ last=c; say(M.slides[c],HREF[c]); } }
-    else if(last!==-1){ last=-1; say(sliderSeen?M.idle[idleI]:M.hello, sliderSeen?"#contact":"#works"); }
+    else if(upAt && Date.now()-upAt<6000 && scrollY>innerHeight*1.5){ if(last!==-3){ last=-3; say(TOP.msg,"#top",TOP.go); } }
+    else if(last!==-1 && !(last===-3 && scrollY>innerHeight*1.5)){ last=-1; say(sliderSeen?M.idle[idleI]:M.hello, sliderSeen?"#contact":"#works"); }
   },400);
   if(MASCOT_VIDEO){ var v=document.createElement("video"); v.src=MASCOT_VIDEO; v.muted=true; v.autoplay=true; v.playsInline=true; v.setAttribute("playsinline",""); v.addEventListener("ended",function(){v.remove();}); ch.appendChild(v); }
+})();
+</script>
+<script>
+/* 使い方動画：見える所に来たら読み込んで音なし再生（字幕つき）。「もう一度見る」で音ありで最初から。読めないときは静止画＋文字 */
+(function(){
+  document.querySelectorAll('.howto').forEach(function(h){
+    var v=h.querySelector('video'), cap=h.querySelector('.ht-cap'), btn=h.querySelector('.ht-replay');
+    var caps=(cap.getAttribute('data-caps')||'').split('|'), loaded=false;
+    function fail(){ h.classList.add('no-video'); cap.textContent=caps[0]||''; }
+    function load(){ if(loaded) return; loaded=true; v.src=v.getAttribute('data-src'); v.load(); }
+    v.addEventListener('error',fail);
+    v.addEventListener('timeupdate',function(){ if(!v.duration) return; var i=Math.min(caps.length-1,Math.floor(v.currentTime/v.duration*caps.length)); cap.textContent=caps[i]; });
+    function playMuted(){ load(); v.muted=true; var p=v.play(); if(p&&p.catch) p.catch(function(){}); }
+    if('IntersectionObserver' in window){
+      var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ if(!h.dataset.played){ h.dataset.played=1; playMuted(); } } else if(!v.paused){ v.pause(); } }); },{threshold:.5});
+      io.observe(h);
+    } else { playMuted(); }
+    btn.addEventListener('click',function(){ load(); v.muted=false; v.currentTime=0; var p=v.play(); if(p&&p.catch) p.catch(function(){ v.muted=true; v.play(); }); });
+    cap.textContent=caps[0]||'';
+  });
 })();
 </script>
 </body>
