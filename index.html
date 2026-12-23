@@ -624,6 +624,9 @@ footer{background:var(--ink);color:#8a909a;text-align:center;font-size:12px;padd
           <div class="btnrow">
             <a class="btn btn-main" href="/tsumeshogi/">無料で遊ぶ →</a>
           </div>
+          <div class="links">
+            <a href="#tsumeshogi" data-htv-open="tsumeshogi">▶ 動画を見る</a>
+          </div>
         </div>
       </div>
 
@@ -1212,7 +1215,8 @@ var NEWS = [
   /* 動画の一覧：キー → 動画・表紙・閉じたあと戻る欄 */
   var VIDS={
     darts:{src:'video/howto_darts.mp4', poster:'video/howto_darts_poster.jpg', sec:'darts', name:'ダーツ大会アプリの使い方動画'},
-    kyodoko:{src:'video/howto_kyodoko.mp4', poster:'video/howto_kyodoko_poster.jpg', sec:'kyodoko', name:'今日どこ横須賀？の紹介動画'}
+    kyodoko:{src:'video/howto_kyodoko.mp4', poster:'video/howto_kyodoko_poster.jpg', sec:'kyodoko', name:'今日どこ横須賀？の紹介動画'},
+    tsumeshogi:{src:'video/howto_tsumeshogi.mp4', poster:'video/howto_tsumeshogi_poster.jpg', sec:'tsumeshogi', name:'人生は詰将棋の予告動画'}
   };
   var cur='darts';
   function seen(k){ try{ return !!localStorage.getItem('howto_seen_'+k); }catch(e){ return false; } }
