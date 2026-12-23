@@ -702,6 +702,14 @@ footer{background:var(--ink);color:#8a909a;text-align:center;font-size:12px;padd
           <a href="https://kyodoko-yokosuka.lovable.app" target="_blank" rel="noopener">サイトを見る →</a>
           <a href="https://www.instagram.com/kyodoko_yokosuka/" target="_blank" rel="noopener">Instagram</a>
         </div>
+        <div class="howto" data-howto="kyodoko">
+          <div class="ht-box" style="background-image:url(video/howto_kyodoko_poster.jpg)">
+            <video muted playsinline webkit-playsinline preload="none" poster="video/howto_kyodoko_poster.jpg" data-src="video/howto_kyodoko.mp4" aria-label="今日どこ横須賀？の紹介動画（はじめは音なし・字幕つき）"></video>
+            <div class="ht-cap" data-caps=""></div>
+          </div>
+          <button type="button" class="ht-replay" data-mode="replay" aria-label="今日どこ横須賀？の紹介動画を音ありで最初から見る">▶ もう一度見る</button>
+          <ol class="ht-fallback"><li>今日・今週末のイベントを地図と一覧で探す</li><li>カテゴリーからも探せる</li><li>主催者さんは無料で掲載・延期や中止もすぐお知らせ</li></ol>
+        </div>
       </div>
     </div>
 
@@ -1188,6 +1196,12 @@ var NEWS = [
       io.observe(h);
     } else { playMuted(); }
     /* オープニングと同じ：タップで音のオン・オフをその場で切り替え（止まっていたら再生） */
+    /* data-mode="replay"：ボタンは「▶ もう一度見る」のまま。押すと音ありで最初から（音が出せないときは音なしで） */
+    if(btn.getAttribute('data-mode')==='replay'){
+      btn.addEventListener('click',function(){ load(); h.classList.remove('show-play'); v.currentTime=0; v.muted=false; var p=v.play(); if(p&&p.catch) p.catch(function(){ v.muted=true; v.play(); }); });
+      v.addEventListener('click',function(){ v.muted=!v.muted; if(v.paused) v.play(); }); v.style.cursor='pointer';
+      cap.textContent=caps[0]||''; return;
+    }
     var ON=btn.getAttribute('data-on')||'🔊 音を出す', OFF=btn.getAttribute('data-off')||'🔇 音を消す';
     function label(){ btn.textContent = v.muted ? ON : OFF; }
     function toggle(){ load(); var wantSound=v.muted; v.muted=!wantSound; if(v.ended) v.currentTime=0; if(v.paused){ var p=v.play(); if(p&&p.catch) p.catch(function(){ v.muted=true; label(); v.play(); }); } label(); }
