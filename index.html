@@ -677,7 +677,7 @@ footer{background:var(--ink);color:#8a909a;text-align:center;font-size:12px;padd
         <div class="links">
           <a href="/darts/">販売ページを見る →</a>
           <a href="https://darts-1day.pages.dev/#/new" target="_blank" rel="noopener">無料デモを試す</a>
-          <a href="#darts" data-htv-open>▶ 動画を見る</a>
+          <a href="#darts" data-htv-open="darts">▶ 動画を見る</a>
         </div>
       </div>
     </div>
@@ -701,14 +701,7 @@ footer{background:var(--ink);color:#8a909a;text-align:center;font-size:12px;padd
         <div class="links">
           <a href="https://kyodoko-yokosuka.lovable.app" target="_blank" rel="noopener">サイトを見る →</a>
           <a href="https://www.instagram.com/kyodoko_yokosuka/" target="_blank" rel="noopener">Instagram</a>
-        </div>
-        <div class="howto" data-howto="kyodoko">
-          <div class="ht-box" style="background-image:url(video/howto_kyodoko_poster.jpg)">
-            <video muted playsinline webkit-playsinline preload="none" poster="video/howto_kyodoko_poster.jpg" data-src="video/howto_kyodoko.mp4" aria-label="今日どこ横須賀？の紹介動画（はじめは音なし・字幕つき）"></video>
-            <div class="ht-cap" data-caps=""></div>
-          </div>
-          <button type="button" class="ht-replay" data-mode="replay" aria-label="今日どこ横須賀？の紹介動画を音ありで最初から見る">▶ もう一度見る</button>
-          <ol class="ht-fallback"><li>今日・今週末のイベントを地図と一覧で探す</li><li>カテゴリーからも探せる</li><li>主催者さんは無料で掲載・延期や中止もすぐお知らせ</li></ol>
+          <a href="#kyodoko" data-htv-open="kyodoko">▶ 動画を見る</a>
         </div>
       </div>
     </div>
@@ -1196,12 +1189,6 @@ var NEWS = [
       io.observe(h);
     } else { playMuted(); }
     /* オープニングと同じ：タップで音のオン・オフをその場で切り替え（止まっていたら再生） */
-    /* data-mode="replay"：ボタンは「▶ もう一度見る」のまま。押すと音ありで最初から（音が出せないときは音なしで） */
-    if(btn.getAttribute('data-mode')==='replay'){
-      btn.addEventListener('click',function(){ load(); h.classList.remove('show-play'); v.currentTime=0; v.muted=false; var p=v.play(); if(p&&p.catch) p.catch(function(){ v.muted=true; v.play(); }); });
-      v.addEventListener('click',function(){ v.muted=!v.muted; if(v.paused) v.play(); }); v.style.cursor='pointer';
-      cap.textContent=caps[0]||''; return;
-    }
     var ON=btn.getAttribute('data-on')||'🔊 音を出す', OFF=btn.getAttribute('data-off')||'🔇 音を消す';
     function label(){ btn.textContent = v.muted ? ON : OFF; }
     function toggle(){ load(); var wantSound=v.muted; v.muted=!wantSound; if(v.ended) v.currentTime=0; if(v.paused){ var p=v.play(); if(p&&p.catch) p.catch(function(){ v.muted=true; label(); v.play(); }); } label(); }
@@ -1212,7 +1199,7 @@ var NEWS = [
   });
 })();
 </script>
-<div id="htv" role="dialog" aria-label="ダーツ大会アプリの使い方動画">
+<div id="htv" role="dialog" aria-label="紹介動画">
   <video id="htvVideo" playsinline webkit-playsinline preload="none" poster="video/howto_darts_poster.jpg"></video>
   <button class="htv-btn htv-close" id="htvClose" type="button">閉じる ✕</button>
   <button class="htv-btn htv-snd" id="htvSnd" type="button">🔇 音を消す</button>
@@ -1220,13 +1207,21 @@ var NEWS = [
 <script>
 /* ダーツ使い方動画：初めての人はスライドのダーツをタップしたら全画面で再生→閉じるとダーツの欄。2回目以降は「▶ 動画を見る」で全画面再生 */
 (function(){
-  var box=document.getElementById('htv'), v=document.getElementById('htvVideo'), snd=document.getElementById('htvSnd'), KEY='howto_seen_darts';
+  var box=document.getElementById('htv'), v=document.getElementById('htvVideo'), snd=document.getElementById('htvSnd');
   if(!box) return;
-  function seen(){ try{ return !!localStorage.getItem(KEY); }catch(e){ return false; } }
-  function mark(){ try{ localStorage.setItem(KEY,'1'); }catch(e){} }
+  /* 動画の一覧：キー → 動画・表紙・閉じたあと戻る欄 */
+  var VIDS={
+    darts:{src:'video/howto_darts.mp4', poster:'video/howto_darts_poster.jpg', sec:'darts', name:'ダーツ大会アプリの使い方動画'},
+    kyodoko:{src:'video/howto_kyodoko.mp4', poster:'video/howto_kyodoko_poster.jpg', sec:'kyodoko', name:'今日どこ横須賀？の紹介動画'}
+  };
+  var cur='darts';
+  function seen(k){ try{ return !!localStorage.getItem('howto_seen_'+k); }catch(e){ return false; } }
+  function mark(k){ try{ localStorage.setItem('howto_seen_'+k,'1'); }catch(e){} }
   function label(){ snd.textContent = v.muted ? '🔊 音を出す' : '🔇 音を消す'; }
-  function open(){
-    mark(); if(!v.src) v.src='video/howto_darts.mp4';
+  function open(k){
+    var d=VIDS[k]; if(!d) return; cur=k; mark(k);
+    if(v.getAttribute('data-k')!==k){ v.setAttribute('data-k',k); v.poster=d.poster; v.src=d.src; }
+    box.setAttribute('aria-label',d.name);
     box.classList.remove('fade'); box.classList.add('on'); document.documentElement.classList.add('htv-on');
     v.currentTime=0; v.muted=false; label();
     var p=v.play(); if(p&&p.catch) p.catch(function(){ v.muted=true; label(); v.play().catch(function(){}); });
@@ -1234,7 +1229,7 @@ var NEWS = [
   var fading=false;
   function close(){
     if(fading || !box.classList.contains('on')) return; fading=true;
-    var d=document.getElementById('darts'); if(d) d.scrollIntoView({block:'start'});
+    var d=document.getElementById(VIDS[cur].sec); if(d) d.scrollIntoView({block:'start'});
     box.classList.add('fade');   /* 終わりはフェードアウトしてホームページへ */
     setTimeout(function(){ v.pause(); box.classList.remove('on','fade'); document.documentElement.classList.remove('htv-on'); fading=false; },800);
   }
@@ -1244,13 +1239,15 @@ var NEWS = [
   v.addEventListener('error',close);
   box.addEventListener('click',function(e){ if(e.target===box) close(); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape' && box.classList.contains('on')) close(); });
-  /* 初めて：スライドのダーツをタップ */
-  document.querySelectorAll('.scard[href="#darts"]').forEach(function(a){
-    a.addEventListener('click',function(){ if(!seen()){ open(); } });
+  /* 初めて：スライドのカードをタップしたら全画面で再生 */
+  Object.keys(VIDS).forEach(function(k){
+    document.querySelectorAll('.scard[href="#'+VIDS[k].sec+'"]').forEach(function(a){
+      a.addEventListener('click',function(){ if(!seen(k)){ open(k); } });
+    });
   });
   /* いつでも：「▶ 動画を見る」 */
   document.querySelectorAll('[data-htv-open]').forEach(function(a){
-    a.addEventListener('click',function(e){ e.preventDefault(); open(); });
+    a.addEventListener('click',function(e){ e.preventDefault(); open(a.getAttribute('data-htv-open')||'darts'); });
   });
 })();
 </script>
